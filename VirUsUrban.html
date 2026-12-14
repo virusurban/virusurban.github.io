@@ -170,7 +170,7 @@
 <!-- LOGIN -->
 <div id="loginView">
   <div class="card">
-    <img class="logoimg login" src="logo.png" alt="Vir~Us Urban" onerror="this.style.display='none';document.getElementById('loginBrandText').style.display='block'">
+    <img class="logoimg login" src="image.png" alt="Vir~Us Urban" onerror="this.style.display='none';document.getElementById('loginBrandText').style.display='block'">
     <div class="brand" id="loginBrandText" style="display:none">Vir~Us Urban</div>
     <label>Correo</label>
     <input id="loginEmail" type="email" autocomplete="username" placeholder="tu@correo.com">
@@ -188,7 +188,7 @@
 <header>
   <button class="iconbtn" id="menuBtn" aria-label="Abrir menú">☰</button>
   <div class="brandwrap">
-    <img class="logoimg" src="logo.png" alt="Vir~Us Urban" onerror="this.style.display='none';document.getElementById('headBrandText').style.display='block'">
+    <img class="logoimg" src="image.png" alt="Vir~Us Urban" onerror="this.style.display='none';document.getElementById('headBrandText').style.display='block'">
     <span class="brand" id="headBrandText" style="display:none">Vir~Us Urban</span>
   </div>
   <div class="headuser"><b id="headUserName"></b><span id="headUserRole"></span></div>
@@ -196,7 +196,7 @@
 <div id="aviso" role="status"></div>
 <div id="drawerOverlay"></div>
 <aside id="drawer" aria-label="Menú principal">
-  <img class="logoimg" src="logo.png" alt="Vir~Us Urban" onerror="this.style.display='none';document.getElementById('drawerBrandText').style.display='block'">
+  <img class="logoimg" src="image.png" alt="Vir~Us Urban" onerror="this.style.display='none';document.getElementById('drawerBrandText').style.display='block'">
   <div class="brand" id="drawerBrandText" style="display:none">Vir~Us Urban</div>
   <div class="draweruser" id="drawerUser"></div>
   <nav id="mainnav">
@@ -605,7 +605,7 @@ function ticketHtml(t){
     extra = '<div style="font-size:13px;font-weight:700">Pago: '+esc(t.metodoPago)+
       (t.pagaCon?' · Pagó con '+money(t.pagaCon)+' · Cambio '+money(t.cambio||0):'')+'</div>';
   }
-  return '<div class="ticket"><img class="logoimg" src="logo.png" alt="Vir~Us Urban" onerror="this.outerHTML=\'<div class=&quot;tbrand&quot;>Vir~Us Urban</div>\'">'+
+  return '<div class="ticket"><img class="logoimg" src="image.png" alt="Vir~Us Urban" onerror="this.outerHTML=\'<div class=&quot;tbrand&quot;>Vir~Us Urban</div>\'">'+
     '<div style="text-align:center;font-size:13px;font-weight:700">'+(t.negocio==='online'?'Pedido online':'Tienda física')+' · Folio '+esc(t.folio||'')+'<br>'+
     fecha.toLocaleString('es-MX',{dateStyle:'short',timeStyle:'short'})+
     (t.clienteNombre?'<br>Cliente: '+esc(t.clienteNombre):'')+'</div><hr>'+
