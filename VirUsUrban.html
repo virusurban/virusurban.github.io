@@ -7,80 +7,118 @@
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=UnifrakturCook:wght@700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-  :root{--bg:#0d0d0f;--panel:#17171b;--panel2:#1f1f25;--line:#2c2c34;--text:#f2f2f2;--muted:#a7a7b3;--red:#d92b2b;--green:#2fbf71;--amber:#f5a623;--blue:#4da3ff;--radius:14px}
+  :root{--bg:#ffffff;--panel:#ffffff;--soft:#f7f7f8;--line:#e3e3e6;--text:#111111;--muted:#5f6368;--red:#c62828;--green:#137333;--amber:#b06000;--blue:#1558d6;--radius:16px}
   *{box-sizing:border-box}
-  body{background:var(--bg);color:var(--text);font-family:Roboto,system-ui,sans-serif;margin:0}
-  header{position:sticky;top:0;z-index:20;background:#000;border-bottom:1px solid var(--line);padding:10px 16px}
-  .brand{font-family:'UnifrakturCook',Georgia,serif;font-size:34px;line-height:1;text-align:center}
-  .sub{text-align:center;color:var(--muted);font-size:12px;margin-top:2px}
-  .userbar{display:flex;gap:8px;justify-content:center;align-items:center;margin-top:8px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
-  .btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:10px 16px;cursor:pointer;font-size:15px;min-height:44px}
-  .btn.primary{background:var(--text);color:#000;font-weight:700}
+  body{background:var(--bg);color:var(--text);font-family:Roboto,system-ui,sans-serif;margin:0;-webkit-tap-highlight-color:transparent}
+  header{position:sticky;top:0;z-index:30;background:#fff;border-bottom:1px solid var(--line);height:58px;display:flex;align-items:center;gap:10px;padding:6px 14px}
+  .iconbtn{width:44px;height:44px;border:1px solid var(--line);background:#fff;border-radius:12px;font-size:22px;cursor:pointer;flex:0 0 auto;transition:transform .12s,background .12s}
+  .iconbtn:active{transform:scale(.94);background:var(--soft)}
+  .brandwrap{display:flex;align-items:center;gap:10px;min-width:0}
+  .brand{font-family:'UnifrakturCook',Georgia,serif;font-size:27px;line-height:1;color:#111;white-space:nowrap}
+  .logoimg{max-height:44px;max-width:190px;object-fit:contain;display:block}
+  .logoimg.login{max-height:90px;max-width:260px;margin:0 auto}
+  .headuser{margin-left:auto;text-align:right;font-size:12px;color:var(--muted);line-height:1.25;min-width:0}
+  .headuser b{color:var(--text);font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px}
+  /* Menú lateral */
+  #drawerOverlay{position:fixed;inset:0;background:rgba(0,0,0,.38);opacity:0;pointer-events:none;transition:opacity .22s;z-index:44}
+  #drawerOverlay.open{opacity:1;pointer-events:auto}
+  #drawer{position:fixed;top:0;left:0;bottom:0;width:min(82vw,300px);background:#fff;z-index:45;transform:translateX(-105%);transition:transform .24s ease;box-shadow:0 0 32px rgba(0,0,0,.18);display:flex;flex-direction:column;padding:18px 14px calc(14px + env(safe-area-inset-bottom))}
+  #drawer.open{transform:translateX(0)}
+  #drawer .brand{font-size:30px}
+  #drawer .draweruser{color:var(--muted);font-size:13px;margin:8px 2px 16px;line-height:1.4}
+  #mainnav{display:flex;flex-direction:column;gap:4px;overflow-y:auto}
+  #mainnav button{text-align:left;background:transparent;color:var(--text);border:none;border-radius:12px;padding:14px 14px;cursor:pointer;font-size:16px;min-height:50px;transition:background .12s,transform .12s}
+  #mainnav button:active{transform:scale(.98)}
+  #mainnav button.active{background:#111;color:#fff;font-weight:700}
+  #drawer .drawerfoot{margin-top:auto;border-top:1px solid var(--line);padding-top:14px}
+  /* Aviso superior: en el flujo, nunca tapa botones */
+  #aviso{display:none;position:sticky;top:58px;z-index:25;margin:10px 14px 0;padding:13px 15px;border-radius:14px;font-size:15px;font-weight:600;line-height:1.4;box-shadow:0 4px 16px rgba(0,0,0,.08)}
+  #aviso.show{display:block;animation:avisoIn .22s ease}
+  #aviso.ok{background:#e6f4ea;color:#0d652d;border:1px solid #a8dab5}
+  #aviso.error{background:#fce8e6;color:#a50e0e;border:1px solid #f2b8b5}
+  @keyframes avisoIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+  .btn{background:#fff;color:var(--text);border:1px solid #c9c9ce;border-radius:999px;padding:10px 16px;cursor:pointer;font-size:15px;min-height:46px;transition:transform .12s,background .12s,opacity .12s}
+  .btn:active{transform:scale(.97)}
+  .btn.primary{background:#111;color:#fff;border-color:#111;font-weight:700}
   .btn.red{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
-  .btn.small{padding:8px 12px;font-size:13px;min-height:44px}
-  .btn:disabled{opacity:.5;cursor:wait}
-  nav{display:flex;gap:8px;overflow-x:auto;padding:12px 16px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:104px;z-index:15}
-  nav button{white-space:nowrap;background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer}
-  nav button.active{background:var(--text);color:#000;font-weight:700}
-  main{max-width:1100px;margin:0 auto;padding:16px}
-  .screen{display:none}.screen.active{display:block}
-  h2{font-size:22px;margin:6px 0 4px}.hint{color:var(--muted);font-size:13px;margin-bottom:14px;line-height:1.45}
+  .btn.small{padding:8px 13px;font-size:14px;min-height:44px}
+  .btn:disabled{opacity:.45;cursor:wait}
+  main{max-width:980px;margin:0 auto;padding:18px 14px 40px}
+  .screen{display:none}.screen.active{display:block;animation:screenIn .2s ease}
+  @keyframes screenIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+  h2{font-size:25px;margin:2px 0 14px;letter-spacing:-.02em}.hint{color:var(--muted);font-size:14px;margin:0 0 14px;line-height:1.45}
   .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
-  .card .label{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.6px}
-  .card .big{font-size:28px;font-weight:800;margin-top:6px}
-  .card .note{color:var(--muted);font-size:13px;margin-top:4px;line-height:1.5}
-  .cols{display:grid;grid-template-columns:1.4fr 1fr;gap:14px}@media(max-width:820px){.cols{grid-template-columns:1fr}nav{top:118px}}
-  label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
-  input,select,textarea{width:100%;background:#0a0a0c;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:16px;min-height:48px}
-  .tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -4px;padding:0 4px}
-  .tablewrap table{min-width:520px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+  .card .label{color:var(--muted);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.6px}
+  .card .big{font-size:30px;font-weight:800;margin-top:7px;letter-spacing:-.02em}
+  .card .note{color:var(--muted);font-size:14px;margin-top:5px;line-height:1.5}
+  .cols{display:grid;grid-template-columns:1.35fr 1fr;gap:14px;align-items:start}@media(max-width:820px){.cols{grid-template-columns:1fr}}
+  label{display:block;font-size:14px;font-weight:600;color:#333;margin:14px 0 6px}
+  input,select,textarea{width:100%;background:#fff;color:var(--text);border:1px solid #c9c9ce;border-radius:12px;padding:12px;font-size:16px;min-height:50px}
+  input:focus,select:focus,textarea:focus{outline:2px solid #111;outline-offset:1px;border-color:#111}
+  .tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .tablewrap table{min-width:480px}
   @media(max-width:820px){
-    body{padding-bottom:76px}
-    header{padding:8px 12px}.brand{font-size:28px}
-    nav{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:40;padding:8px 10px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line);border-bottom:none;background:#000}
-    nav button{flex:0 0 auto;min-height:48px;padding:10px 14px;font-size:14px}
-    main{padding:12px}
-    .card{padding:14px}
+    main{padding:16px 12px 44px}
+    .card{padding:16px}
     .grid{grid-template-columns:1fr 1fr;gap:10px}
-    .card .big{font-size:22px}
+    .card .big{font-size:23px}
     .row>.grow{flex:1 1 140px}
-    #cartBar{position:sticky;bottom:84px;z-index:10;background:#000;border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:center;margin-top:12px}
+    #cartBar{position:sticky;bottom:12px;z-index:10;background:#111;color:#fff;border-radius:16px;padding:10px 12px 10px 16px;display:flex;gap:10px;align-items:center;margin-top:14px;box-shadow:0 8px 24px rgba(0,0,0,.22)}
+    #cartBar .btn{background:#fff;color:#111;border-color:#fff}
     .ticket{padding:16px 12px}
+    #aviso{margin:10px 12px 0}
   }
-  @media(max-width:430px){.grid{grid-template-columns:1fr 1fr}.card .label{font-size:11px}}
+  @media(max-width:430px){.grid{grid-template-columns:1fr 1fr}.card .label{font-size:11px}.brand{font-size:24px}}
   #cartBar{display:none}
   @media(max-width:820px){#cartBar{display:flex}}
-  input:focus,select:focus,textarea:focus{outline:2px solid var(--blue)}
-  table{width:100%;border-collapse:collapse;font-size:14px}
-  th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+  table{width:100%;border-collapse:collapse;font-size:15px}
+  th,td{text-align:left;padding:11px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
   th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.5px}
-  .tag{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;border:1px solid var(--line);background:var(--panel2);white-space:nowrap}
-  .tag.green{color:var(--green);border-color:var(--green)}.tag.amber{color:var(--amber);border-color:var(--amber)}
-  .tag.red{color:#ff7b7b;border-color:var(--red)}.tag.blue{color:var(--blue);border-color:var(--blue)}
+  .tag{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid var(--line);background:var(--soft);color:#333;white-space:nowrap}
+  .tag.green{color:var(--green);border-color:#a8dab5;background:#e6f4ea}.tag.amber{color:var(--amber);border-color:#f5cf8a;background:#fef7e0}
+  .tag.red{color:var(--red);border-color:#f2b8b5;background:#fce8e6}.tag.blue{color:var(--blue);border-color:#aecbfa;background:#e8f0fe}
   .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.grow{flex:1}
-  .total{font-size:24px;font-weight:800;text-align:right;margin-top:12px}
-  .ticket{background:#fff;color:#111;border-radius:8px;padding:20px;max-width:380px;margin:0 auto}
+  .total{font-size:25px;font-weight:800;text-align:right;margin-top:14px}
+  .ticket{background:#fff;color:#111;border:1px solid var(--line);border-radius:10px;padding:20px;max-width:380px;margin:0 auto}
   .ticket .tbrand{font-family:'UnifrakturCook',Georgia,serif;font-size:38px;text-align:center;line-height:1}
+  .ticket .logoimg{max-height:70px;max-width:240px;margin:0 auto}
   .ticket hr{border:none;border-top:1px dashed #999;margin:12px 0}
   .ticket table{font-size:14px;font-weight:700}.ticket th,.ticket td{border:none;padding:4px 2px;color:#111}
   .ticket .ttotal{text-align:right;font-weight:800;font-size:18px}
   .ticket .foot{text-align:center;font-size:13px;margin-top:10px;text-transform:uppercase;letter-spacing:.05em;font-weight:700}
-  .banner{background:#241a05;border:1px solid var(--amber);color:#ffd98a;border-radius:var(--radius);padding:12px 14px;font-size:13px;margin-bottom:14px;line-height:1.45}
-  .empty{color:var(--muted);text-align:center;padding:26px 10px}
-  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(90px);background:var(--text);color:#000;font-weight:700;padding:12px 18px;border-radius:999px;transition:.25s;z-index:60;max-width:92vw;text-align:center}
-  .toast.show{transform:translateX(-50%) translateY(0)}
-  .toast.error{background:var(--red);color:#fff}
+  .banner{background:var(--soft);border:1px solid var(--line);color:#333;border-radius:var(--radius);padding:13px 15px;font-size:14px;margin-bottom:14px;line-height:1.45}
+  .empty{color:var(--muted);text-align:center;padding:28px 10px;line-height:1.5}
   .searchresults{margin-top:8px;display:grid;gap:8px}
-  .clienthit{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;text-align:left;color:var(--text);width:100%}
-  #loginView{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px}
-  #loginView .card{width:100%;max-width:400px}
+  .clienthit{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;text-align:left;color:var(--text);width:100%;min-height:50px}
+  #loginView{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;background:#fff}
+  #loginView .card{width:100%;max-width:400px;border:none;padding:8px}
+  #loginView .brand{font-size:42px;text-align:center}
   .hidden{display:none!important}
+  details{margin-top:14px}summary{cursor:pointer;font-weight:600;padding:10px 0;min-height:44px}
+  /* Gráficas ligeras */
+  .chartcard{min-height:190px}
+  .donutwrap{display:flex;align-items:center;gap:18px;margin-top:14px;flex-wrap:wrap}
+  .donut{width:128px;height:128px;border-radius:50%;flex:0 0 auto;display:flex;align-items:center;justify-content:center;transition:background .4s}
+  .donut .hole{width:76px;height:76px;background:#fff;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:4px}
+  .donut .hole b{font-size:16px;line-height:1.1}.donut .hole span{font-size:11px;color:var(--muted)}
+  .legend{display:grid;gap:9px;font-size:15px}
+  .legend .dot{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:8px;vertical-align:-1px}
+  .bars{display:flex;align-items:flex-end;gap:8px;height:132px;margin-top:18px;padding:0 2px}
+  .barcol{flex:1;display:flex;flex-direction:column;align-items:center;gap:7px;height:100%;justify-content:flex-end;min-width:0}
+  .barstack{width:min(34px,80%);display:flex;flex-direction:column-reverse;border-radius:7px 7px 3px 3px;overflow:hidden;background:var(--soft);transition:height .45s ease}
+  .barstack .seg-f{background:#111}.barstack .seg-o{background:#9aa0a6}
+  .barcol .day{font-size:11px;color:var(--muted);text-transform:capitalize}
+  .barcol .amt{font-size:11px;font-weight:700;white-space:nowrap}
+  .payrow{display:grid;grid-template-columns:104px 1fr 64px;gap:10px;align-items:center;margin-top:13px;font-size:14px}
+  .paybar{height:12px;background:var(--soft);border-radius:999px;overflow:hidden}
+  .paybar i{display:block;height:100%;background:#111;border-radius:999px;transition:width .45s ease}
+  .payrow b{text-align:right}
   @media print{
-    body{background:#fff}header,nav,.no-print,.toast{display:none!important}
+    body{background:#fff}header,#drawer,#drawerOverlay,#aviso,.no-print{display:none!important}
     main{padding:0}.screen{display:none!important}
     #printArea{display:block!important}
-    .ticket{max-width:100%;border-radius:0}
+    .ticket{max-width:100%;border:none;border-radius:0}
   }
   #printArea{display:none}
 </style>
@@ -90,46 +128,63 @@
 <!-- LOGIN -->
 <div id="loginView">
   <div class="card">
-    <div class="brand">Vir~Us Urban</div>
-    <div class="sub">Sistema de tickets · tienda física + online</div>
+    <img class="logoimg login" src="logo.png" alt="Vir~Us Urban" onerror="this.style.display='none';document.getElementById('loginBrandText').style.display='block'">
+    <div class="brand" id="loginBrandText" style="display:none">Vir~Us Urban</div>
     <label>Correo</label>
     <input id="loginEmail" type="email" autocomplete="username" placeholder="tu@correo.com">
     <label>Contraseña</label>
     <input id="loginPass" type="password" autocomplete="current-password" placeholder="••••••••">
     <div style="height:14px"></div>
     <button class="btn primary" id="loginBtn" style="width:100%">Entrar</button>
-    <p class="hint" id="loginError" style="color:#ff7b7b;margin-top:12px"></p>
-    <p class="hint">Acceso solo para Brandon y tienda física. Los clientes no necesitan cuenta.</p>
+    <p class="hint" id="loginError" style="color:var(--red);font-weight:600;margin-top:12px"></p>
+    
   </div>
 </div>
 
 <!-- APP -->
 <div id="appView" class="hidden">
 <header>
-  <div class="brand">Vir~Us Urban</div>
-  <div class="sub">Tienda física + pedidos online</div>
-  <div class="userbar">
-    <span id="userInfo"></span>
-    <button class="btn small" id="logoutBtn">Cerrar sesión</button>
+  <button class="iconbtn" id="menuBtn" aria-label="Abrir menú">☰</button>
+  <div class="brandwrap">
+    <img class="logoimg" src="logo.png" alt="Vir~Us Urban" onerror="this.style.display='none';document.getElementById('headBrandText').style.display='block'">
+    <span class="brand" id="headBrandText" style="display:none">Vir~Us Urban</span>
   </div>
+  <div class="headuser"><b id="headUserName"></b><span id="headUserRole"></span></div>
 </header>
-
-<nav id="mainnav">
-  <button data-screen="dashboard" class="active">Inicio</button>
-  <button data-screen="venta" data-roles="admin fisico">Venta física</button>
-  <button data-screen="pedido" data-roles="admin online">Pedido online</button>
-  <button data-screen="clientes" data-roles="admin online">Clientes</button>
-  <button data-screen="inventario">Inventario</button>
-  <button data-screen="consignacion" data-roles="admin fisico">Consignación</button>
-  <button data-screen="historial">Historial</button>
-  <button data-screen="corte">Corte ocasional</button>
-</nav>
+<div id="aviso" role="status"></div>
+<div id="drawerOverlay"></div>
+<aside id="drawer" aria-label="Menú principal">
+  <img class="logoimg" src="logo.png" alt="Vir~Us Urban" onerror="this.style.display='none';document.getElementById('drawerBrandText').style.display='block'">
+  <div class="brand" id="drawerBrandText" style="display:none">Vir~Us Urban</div>
+  <div class="draweruser" id="drawerUser"></div>
+  <nav id="mainnav">
+    <button data-screen="dashboard" class="active">Inicio</button>
+    <button data-screen="venta" data-roles="admin fisico">Venta física</button>
+    <button data-screen="pedido" data-roles="admin online">Pedido online</button>
+    <button data-screen="clientes" data-roles="admin online">Clientes</button>
+    <button data-screen="inventario">Inventario</button>
+    <button data-screen="consignacion" data-roles="admin fisico">Consignación</button>
+    <button data-screen="historial">Historial</button>
+    <button data-screen="corte">Corte</button>
+    <button data-screen="usuarios" data-roles="admin">Usuarios</button>
+  </nav>
+  <div class="drawerfoot">
+    <button class="btn" id="logoutBtn" style="width:100%">Cerrar sesión</button>
+  </div>
+</aside>
 
 <main>
   <section class="screen active" id="screen-dashboard">
     <h2 id="dashTitle">Inicio</h2>
     <p class="hint" id="dashHint"></p>
     <div class="grid" id="dashCards"></div>
+    <div style="height:14px"></div>
+    <div class="cols">
+      <div class="card chartcard"><div class="label">Hoy por negocio</div><div id="chartDonut"><p class="empty">Cargando…</p></div></div>
+      <div class="card chartcard"><div class="label">Ventas últimos 7 días</div><div id="chartBars"><p class="empty">Cargando…</p></div></div>
+    </div>
+    <div style="height:14px"></div>
+    <div class="card chartcard" id="chartPayCard"><div class="label">Métodos de pago hoy · tienda física</div><div id="chartPay"><p class="empty">Cargando…</p></div></div>
     <div style="height:14px"></div>
     <div class="cols">
       <div class="card" id="dashPedidosCard">
@@ -147,7 +202,7 @@
 
   <section class="screen" id="screen-venta">
     <h2>Venta física</h2>
-    <p class="hint">Punto de venta de la tienda. Cliente opcional. Los productos de consignación generan liquidación para Brandon al venderse.</p>
+    
     <div class="cols">
       <div class="card">
         <label>Buscar producto</label>
@@ -158,10 +213,12 @@
       <div class="card">
         <div class="label">Ticket en curso</div>
         <div id="cartList"><p class="empty">Agrega productos</p></div>
-        <label>Cliente (opcional)</label>
+        <details><summary>Cliente (opcional)</summary>
+        <label>Nombre</label>
         <input id="ventaCliente" placeholder="Nombre, si aplica">
-        <label>Teléfono (opcional)</label>
+        <label>Teléfono</label>
         <input id="ventaTelefono" inputmode="tel" placeholder="10 dígitos">
+        </details>
         <label>Método de pago</label>
         <select id="payMethod"><option value="efectivo">Efectivo</option><option value="tarjeta">Tarjeta</option><option value="transferencia">Transferencia</option><option value="mixto">Mixto</option></select>
         <label>Paga con</label>
@@ -178,7 +235,7 @@
 
   <section class="screen" id="screen-pedido">
     <h2>Nuevo pedido online</h2>
-    <p class="hint">Lo registras manualmente. Busca al cliente por teléfono o nombre: si ya existe se selecciona y el pedido queda en su historial; si no, se da de alta al guardar.</p>
+    <p class="hint">Busca al cliente por teléfono o nombre.</p>
     <div class="cols">
       <div class="card">
         <label>Buscar cliente por teléfono o nombre</label>
@@ -213,7 +270,7 @@
 
   <section class="screen" id="screen-clientes">
     <h2>Clientes online</h2>
-    <p class="hint">Solo los ves tú. El teléfono de 10 dígitos es la llave única, sin duplicados aunque se escriba con +52 o espacios.</p>
+    
     <div class="card">
       <div class="row">
         <input id="clientsFilter" class="grow" placeholder="Buscar por nombre o teléfono…">
@@ -227,7 +284,7 @@
 
   <section class="screen" id="screen-inventario">
     <h2>Inventario</h2>
-    <p class="hint">Separado por negocio y ubicación. Sin fotos, para cuidar el plan gratuito.</p>
+    
     <div class="row" style="margin-bottom:12px" id="invTabs">
       <button class="btn small invtab primary" data-inv="online" data-roles="admin online">Online</button>
       <button class="btn small invtab" data-inv="fisico" data-roles="admin fisico">Tienda física</button>
@@ -264,10 +321,11 @@
         </div>
         <div style="height:10px"></div>
         <button class="btn primary" id="altaProductoBtn" style="width:100%">Dar de alta</button>
+        <p id="altaOk" class="hidden" style="margin-top:12px;background:#e6f4ea;color:#0d652d;border:1px solid #a8dab5;border-radius:12px;padding:12px 14px;font-weight:700"></p>
       </div>
       <div class="card">
         <div class="label">Movimiento de inventario</div>
-        <p class="hint">Entrada suma existencia. Ajuste puede sumar o restar según el signo. Aplica a la pestaña que estás viendo.</p>
+        <p class="hint">Aplica a la pestaña que estás viendo.</p>
         <label>Producto</label><select id="movProducto"><option value="">Carga primero el inventario</option></select>
         <label>Tipo</label>
         <select id="movTipo"><option value="entrada">Entrada (+)</option><option value="ajuste">Ajuste (+ / −)</option><option value="merma">Merma (−)</option></select>
@@ -281,7 +339,7 @@
 
   <section class="screen" id="screen-consignacion">
     <h2>Consignación en tienda física</h2>
-    <p class="hint">Brandon pone el precio de consignación; la tienda pone el precio de venta y se queda la diferencia. Al venderse se genera la liquidación.</p>
+    
     <div class="grid" id="consCards"></div>
     <div style="height:14px"></div>
     <div class="card">
@@ -298,7 +356,7 @@
 
   <section class="screen" id="screen-historial">
     <h2>Historial</h2>
-    <div class="banner">Plan gratuito: por defecto solo se carga <b>el día actual</b>. Para otro día elige la fecha; para un ticket específico búscalo por folio o teléfono. Nunca se carga todo de golpe.</div>
+    <p class="hint">Por defecto: solo hoy. Busca por fecha, folio o teléfono.</p>
     <div class="card">
       <div class="row">
         <input type="date" id="histDate" class="grow">
@@ -314,8 +372,8 @@
   </section>
 
   <section class="screen" id="screen-corte">
-    <h2>Corte ocasional</h2>
-    <p class="hint">No es diario ni obligatorio, porque no todos los días hay ventas. Cuando lo pidas, abarca desde el último corte hasta hoy.</p>
+    <h2>Corte</h2>
+    <p class="hint">Cuando quieras, sin fecha fija. Abarca desde el último corte.</p>
     <div class="grid" id="corteCards"></div>
     <div style="height:12px"></div>
     <button class="btn small" onclick="cargarCortes(true)">Actualizar</button>
@@ -325,11 +383,37 @@
       <div id="corteList"><p class="empty">Cargando…</p></div>
     </div>
   </section>
+
+  <section class="screen" id="screen-usuarios">
+    <h2>Usuarios</h2>
+    <p class="hint">Solo tú como admin puedes crear usuarios. El rol solo puede ser tienda física u online; admin hay uno solo.</p>
+    <div class="card">
+      <div class="label">Registrar usuario nuevo</div>
+      <label>Nombre *</label><input id="newUserNombre" placeholder="Ej. Hermano">
+      <label>Correo *</label><input id="newUserCorreo" type="email" placeholder="correo@ejemplo.com">
+      <label>Contraseña temporal *</label><input id="newUserPass" type="text" placeholder="Mínimo 6 caracteres">
+      <label>Rol *</label>
+      <select id="newUserRol">
+        <option value="fisico">Tienda física</option>
+        <option value="online">Online</option>
+      </select>
+      <div style="height:12px"></div>
+      <button class="btn primary" id="crearUsuarioBtn" style="width:100%">Crear usuario</button>
+      <p id="usuarioOk" class="hidden" style="margin-top:12px;background:#e6f4ea;color:#0d652d;border:1px solid #a8dab5;border-radius:12px;padding:12px 14px;font-weight:700"></p>
+    </div>
+    <div style="height:14px"></div>
+    <div class="card">
+      <div class="row"><span class="label grow">Usuarios registrados</span>
+      <button class="btn small" onclick="cargarUsuarios(true)">Actualizar</button></div>
+      <div id="usuariosList"><p class="empty">Cargando…</p></div>
+      <p class="hint" style="margin-top:12px">Desactivar un usuario le bloquea el acceso a la app de inmediato.</p>
+    </div>
+  </section>
 </main>
 </div>
 
 <div id="printArea"></div>
-<div class="toast" id="toast"></div>
+
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -370,9 +454,10 @@ function normTelefono(s){
   return d;
 }
 function toast(msg, esError){
-  const t = $('toast'); t.textContent = msg;
-  t.classList.toggle('error', !!esError); t.classList.add('show');
-  clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove('show'), 3200);
+  const t = $('aviso'); if(!t) return;
+  t.textContent = (esError ? '⚠ ' : '✓ ') + msg;
+  t.className = 'show ' + (esError ? 'error' : 'ok');
+  clearTimeout(t._h); t._h = setTimeout(()=>{ t.className=''; }, esError ? 6000 : 4000);
 }
 function mensajeError(e){
   const c = (e && e.code) || '';
@@ -410,13 +495,20 @@ auth.onAuthStateChanged(async user=>{
       await auth.signOut(); return;
     }
     const d = doc.data();
+    if(d.activo===false){
+      $('loginError').textContent = 'Tu usuario está desactivado. Pídele a Brandon que lo reactive.';
+      await auth.signOut(); return;
+    }
     usuario = { uid:user.uid, correo:user.email, nombre:d.nombre||user.email, rol:String(d.rol||'').toLowerCase() };
     if(!['admin','fisico','online'].includes(usuario.rol)){
       $('loginError').textContent = 'Tu rol no es válido: '+usuario.rol;
       await auth.signOut(); return;
     }
     $('loginView').classList.add('hidden'); $('appView').classList.remove('hidden');
-    $('userInfo').textContent = usuario.nombre+' · '+({admin:'Admin',fisico:'Tienda física',online:'Online'}[usuario.rol]);
+    const rolTxt = {admin:'Admin',fisico:'Tienda física',online:'Online'}[usuario.rol];
+    $('headUserName').textContent = usuario.nombre;
+    $('headUserRole').textContent = rolTxt;
+    $('drawerUser').innerHTML = '<b style="color:var(--text)">'+esc(usuario.nombre)+'</b> · '+esc(rolTxt)+'<br>'+esc(usuario.correo);
     aplicarRoles();
     go('dashboard');
   }catch(e){ $('loginError').textContent = mensajeError(e); }
@@ -443,7 +535,14 @@ function aplicarRoles(){
   [...sel.options].forEach(o=>{ if(o.style.display==='none' && sel.value===o.value) sel.value = invActual; });
   sel.value = invActual; togglePrecioCons();
 }
+function abrirMenu(abrir){
+  $('drawer').classList.toggle('open', abrir);
+  $('drawerOverlay').classList.toggle('open', abrir);
+}
+$('menuBtn').addEventListener('click', ()=>abrirMenu(true));
+$('drawerOverlay').addEventListener('click', ()=>abrirMenu(false));
 function go(id){
+  abrirMenu(false);
   document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active', s.id==='screen-'+id));
   document.querySelectorAll('#mainnav button').forEach(x=>x.classList.toggle('active', x.dataset.screen===id));
   window.scrollTo({top:0});
@@ -455,6 +554,7 @@ function go(id){
   if(id==='consignacion') cargarConsignacion();
   if(id==='historial' && !$('histList').dataset.cargado) cargarHistorialDia(hoyDia());
   if(id==='corte') cargarCortes();
+  if(id==='usuarios') cargarUsuarios();
 }
 $('mainnav').addEventListener('click', e=>{
   const b = e.target.closest('button'); if(b) go(b.dataset.screen);
@@ -473,7 +573,7 @@ function ticketHtml(t){
     extra = '<div style="font-size:13px;font-weight:700">Pago: '+esc(t.metodoPago)+
       (t.pagaCon?' · Pagó con '+money(t.pagaCon)+' · Cambio '+money(t.cambio||0):'')+'</div>';
   }
-  return '<div class="ticket"><div class="tbrand">Vir~Us Urban</div>'+
+  return '<div class="ticket"><img class="logoimg" src="logo.png" alt="Vir~Us Urban" onerror="this.outerHTML=\'<div class=&quot;tbrand&quot;>Vir~Us Urban</div>\'">'+
     '<div style="text-align:center;font-size:13px;font-weight:700">'+(t.negocio==='online'?'Pedido online':'Tienda física')+' · Folio '+esc(t.folio||'')+'<br>'+
     fecha.toLocaleString('es-MX',{dateStyle:'short',timeStyle:'short'})+
     (t.clienteNombre?'<br>Cliente: '+esc(t.clienteNombre):'')+'</div><hr>'+
@@ -493,22 +593,24 @@ function imprimirTicket(){ window.print(); }
 async function cargarDashboard(forzar){
   if(!usuario) return;
   const hoy = hoyDia();
-  $('dashTitle').textContent = 'Inicio · '+({admin:'Admin',fisico:'Tienda física',online:'Online'}[usuario.rol]);
-  $('dashHint').textContent = usuario.rol==='admin' ? 'Ves los dos negocios. Solo se carga el resumen de hoy y listas cortas, para cuidar el plan gratuito.'
-    : usuario.rol==='fisico' ? 'Solo tu tienda: ventas, inventario, consignación y corte. No ves clientes ni pedidos online.'
-    : 'Pedidos de redes que registras manualmente, con clientes por teléfono, anticipos y estados.';
+  $('dashTitle').textContent = 'Inicio';
+  $('dashHint').textContent = '';
   $('dashPedidosCard').style.display = puedeVer('online') ? '' : 'none';
+  $('chartPayCard').style.display = puedeVer('fisico') ? '' : 'none';
   try{
     const cards = [], alertas = [];
+    let ventasFisicoHoy = 0, ventasOnlineHoy = 0, resumenFisicoHoy = {};
     if(puedeVer('fisico')){
       const r = await db.collection('resumenes').doc('fisico_'+hoy).get();
-      const d = r.exists ? r.data() : {};
-      cards.push(['Ventas hoy · Física', money(d.ventas), (d.transacciones||0)+' tickets']);
+      resumenFisicoHoy = r.exists ? r.data() : {};
+      ventasFisicoHoy = Number(resumenFisicoHoy.ventas||0);
+      cards.push(['Ventas hoy · Física', money(ventasFisicoHoy), (resumenFisicoHoy.transacciones||0)+' tickets']);
     }
     if(puedeVer('online')){
       const r = await db.collection('resumenes').doc('online_'+hoy).get();
       const d = r.exists ? r.data() : {};
-      cards.push(['Pedidos hoy · Online', money(d.ventas), (d.transacciones||0)+' pedidos · anticipos '+money(d.anticipos)]);
+      ventasOnlineHoy = Number(d.ventas||0);
+      cards.push(['Pedidos hoy · Online', money(ventasOnlineHoy), (d.transacciones||0)+' pedidos · anticipos '+money(d.anticipos)]);
     }
     if(puedeVer('fisico')){
       const liq = await db.collection('liquidaciones').where('estado','==','pendiente').limit(20).get();
@@ -518,7 +620,7 @@ async function cargarDashboard(forzar){
     }
     if(puedeVer('online')){
       const ped = await db.collection('pedidos_online').where('estado','in',['nuevo','en_diseno','produccion','listo']).limit(20).get();
-      cards.push(['Pedidos por entregar', String(ped.size), 'En curso (máx. 20 en pantalla)']);
+      cards.push(['Pedidos por entregar', String(ped.size), 'En curso']);
       const rows = [];
       ped.forEach(doc=>{ const p=doc.data(); rows.push('<tr><td><b>'+esc(p.folio)+'</b></td><td>'+esc(p.clienteNombre)+'</td><td>'+esc(p.fechaEntrega||'—')+'</td><td>'+money(p.saldo)+'</td><td>'+tagEstado(p.estado)+'</td></tr>'); });
       $('dashPedidos').innerHTML = rows.length ? tabla(['Folio','Cliente','Entrega','Saldo','Estado'], rows.join('')) : '<p class="empty">Sin pedidos en curso</p>';
@@ -529,9 +631,72 @@ async function cargarDashboard(forzar){
     }
     $('dashCards').innerHTML = cards.map(c=>'<div class="card"><div class="label">'+c[0]+'</div><div class="big">'+c[1]+'</div><div class="note">'+c[2]+'</div></div>').join('');
     $('dashAlertas').innerHTML = alertas.length ? alertas.join('<br>') : '<span class="tag green">Todo en orden</span>';
+    renderDonut(ventasFisicoHoy, ventasOnlineHoy);
+    renderMetodosPago(resumenFisicoHoy);
+    await renderBarras7Dias();
   }catch(e){
     $('dashCards').innerHTML = '<div class="card"><div class="label">Error</div><div class="note">'+esc(mensajeError(e))+'</div></div>';
   }
+}
+function renderDonut(fisico, online){
+  const total = fisico + online;
+  if(!puedeVer('fisico') || !puedeVer('online')){
+    const v = puedeVer('fisico') ? fisico : online;
+    $('chartDonut').innerHTML = v>0
+      ? '<div class="donutwrap"><div class="donut" style="background:#111"><div class="hole"><b>'+money(v)+'</b><span>hoy</span></div></div>'+
+        '<div class="legend"><span><span class="dot" style="background:#111"></span>'+(puedeVer('fisico')?'Tienda física':'Online')+' · <b>'+money(v)+'</b></span></div></div>'
+      : '<p class="empty">Sin ventas hoy todavía.<br>Cuando vendas, aquí se ve la gráfica.</p>';
+    return;
+  }
+  if(total<=0){
+    $('chartDonut').innerHTML = '<p class="empty">Sin ventas hoy todavía.<br>Cuando vendas, aquí se ve físico vs online.</p>';
+    return;
+  }
+  const pctF = Math.round(fisico/total*100);
+  $('chartDonut').innerHTML =
+    '<div class="donutwrap"><div class="donut" style="background:conic-gradient(#111 0 '+pctF+'%, #c9c9ce '+pctF+'% 100%)">'+
+    '<div class="hole"><b>'+money(total)+'</b><span>hoy</span></div></div>'+
+    '<div class="legend">'+
+    '<span><span class="dot" style="background:#111"></span>Física · <b>'+money(fisico)+'</b> ('+pctF+'%)</span>'+
+    '<span><span class="dot" style="background:#c9c9ce"></span>Online · <b>'+money(online)+'</b> ('+(100-pctF)+'%)</span>'+
+    '</div></div>';
+}
+function renderMetodosPago(d){
+  if(!puedeVer('fisico')) return;
+  const metodos = [['Efectivo',Number(d.efectivo||0)],['Tarjeta',Number(d.tarjeta||0)],['Transferencia',Number(d.transferencia||0)],['Mixto',Number(d.mixto||0)]];
+  const max = Math.max(...metodos.map(m=>m[1]), 0);
+  if(max<=0){ $('chartPay').innerHTML = '<p class="empty">Sin ventas en tienda hoy.</p>'; return; }
+  $('chartPay').innerHTML = metodos.map(m=>
+    '<div class="payrow"><span>'+m[0]+'</span><span class="paybar"><i style="width:'+Math.round(m[1]/max*100)+'%"></i></span><b>'+money(m[1])+'</b></div>').join('');
+}
+async function renderBarras7Dias(){
+  // Máx. 7 documentos de resumen por negocio: lecturas acotadas, sin historial completo.
+  const dias = [];
+  for(let i=6;i>=0;i--){ const d=new Date(); d.setDate(d.getDate()-i); dias.push(d); }
+  const negocios = ['fisico','online'].filter(puedeVer);
+  const datos = {};
+  await Promise.all(negocios.flatMap(neg=>dias.map(async d=>{
+    const id = neg+'_'+hoyDia(d);
+    const snap = await db.collection('resumenes').doc(id).get();
+    datos[id] = snap.exists ? Number(snap.data().ventas||0) : 0;
+  })));
+  const totales = dias.map(d=>negocios.reduce((s,neg)=>s+(datos[neg+'_'+hoyDia(d)]||0),0));
+  const max = Math.max(...totales, 0);
+  if(max<=0){
+    $('chartBars').innerHTML = '<p class="empty">Sin ventas esta semana todavía.<br>Aquí aparecerán tus últimos 7 días.</p>';
+    return;
+  }
+  const nombres = ['dom','lun','mar','mié','jue','vie','sáb'];
+  $('chartBars').innerHTML = '<div class="bars">' + dias.map((d,i)=>{
+    const f = datos['fisico_'+hoyDia(d)]||0, o = datos['online_'+hoyDia(d)]||0;
+    const hF = Math.round(f/max*92), hO = Math.round(o/max*92);
+    return '<div class="barcol"><span class="amt">'+(totales[i]?money(totales[i]):'')+'</span>'+
+      '<div class="barstack" style="height:'+Math.max(hF+hO,3)+'px" title="'+hoyDia(d)+'">'+
+      (f?'<div class="seg-f" style="height:'+hF+'px"></div>':'')+
+      (o?'<div class="seg-o" style="height:'+hO+'px"></div>':'')+
+      '</div><span class="day">'+(i===6?'hoy':nombres[d.getDay()])+'</span></div>';
+  }).join('') + '</div>' +
+  (negocios.length>1 ? '<div class="legend" style="margin-top:12px"><span><span class="dot" style="background:#111"></span>Física</span><span><span class="dot" style="background:#9aa0a6"></span>Online</span></div>' : '');
 }
 
 /* ============ Venta física ============ */
@@ -622,15 +787,19 @@ $('cobrarBtn').addEventListener('click', async ()=>{
       const contadorSnap = await tx.get(contadorRef);
       const siguiente = (contadorSnap.exists ? Number(contadorSnap.data().ultimo||0) : 0) + 1;
       const folio = 'F-' + String(siguiente).padStart(4,'0');
-      // Verificar y descontar inventario
+      // Firestore exige todas las lecturas antes que las escrituras en la transacción.
+      const lecturas = [];
       for(const item of items){
         const col = item.consignacion ? 'inventario_consignacion' : 'inventario_fisico';
         const ref = db.collection(col).doc(item.productoId);
         const snap = await tx.get(ref);
         const disp = snap.exists ? Number(snap.data().disponible||0) : 0;
         if(disp < item.cantidad) throw new Error('Stock insuficiente de '+item.nombre+': quedan '+disp+'.');
-        tx.update(ref, { disponible: disp - item.cantidad, actualizadoEn: FV.serverTimestamp() });
+        lecturas.push({ref, disp, item});
       }
+      lecturas.forEach(({ref, disp, item})=>{
+        tx.update(ref, { disponible: disp - item.cantidad, actualizadoEn: FV.serverTimestamp() });
+      });
       const venta = { folio, negocio:'fisico', fechaDia:hoy, items, total, metodoPago:metodo,
         pagaCon: pagaCon||null, cambio: pagaCon>total ? pagaCon-total : 0,
         clienteNombre: clienteNombre||null, clienteTelefono: clienteTelefono||null,
@@ -920,11 +1089,19 @@ $('altaProductoBtn').addEventListener('click', async ()=>{
     batch.set(db.collection(INV_COL[negocio]).doc(prodRef.id), Object.assign({}, datos, {
       productoId:prodRef.id, disponible:stock, apartado:0, actualizadoEn:FV.serverTimestamp() }));
     await batch.commit();
-    toast('Producto dado de alta: '+nombre);
     ['newProdNombre','newProdCategoria','newProdTalla','newProdColor','newProdPrecio','newProdPrecioCons'].forEach(id=>$(id).value='');
     $('newProdStock').value = 0;
     cache.inventario[negocio] = null; cache.catalogoFisico = null; cache.catalogoOnline = null; cache.consignacion = null;
-    if(invActual===negocio) cargarInventario(negocio, true);
+    // Corrección: siempre mostrar la pestaña del negocio dado de alta, refrescada.
+    invActual = negocio;
+    document.querySelectorAll('.invtab').forEach(x=>x.classList.toggle('primary', x.dataset.inv===negocio));
+    await cargarInventario(negocio, true);
+    const ok = $('altaOk');
+    ok.textContent = '✓ Producto dado de alta: '+nombre+' ('+({online:'Online',fisico:'Tienda física',consignacion:'Consignación'}[negocio])+'). Ya aparece en la lista de arriba.';
+    ok.classList.remove('hidden');
+    clearTimeout(ok._h); ok._h = setTimeout(()=>ok.classList.add('hidden'), 6000);
+    toast('Producto dado de alta: '+nombre);
+    $('invList').scrollIntoView({behavior:'smooth', block:'start'});
   }catch(e){ toast(mensajeError(e), true); }
   finally{ $('altaProductoBtn').disabled = false; }
 });
@@ -1072,12 +1249,14 @@ async function cambiarEstadoPedido(folio, nuevoEstado){
       const p = snap.data(), anterior = p.estado;
       if(anterior===nuevoEstado) return;
       const activo = e=>!['entregado','cancelado'].includes(e);
-      // Inventario apartado: se libera al cancelar, se descuenta definitivo al entregar
+      // Todas las lecturas primero (regla de transacciones de Firestore).
+      const lecturasInv = [];
       for(const item of (p.items||[])){
         const invRef = db.collection('inventario_online').doc(item.productoId);
         const invSnap = await tx.get(invRef);
-        if(!invSnap.exists) continue;
-        const disp = Number(invSnap.data().disponible||0), ap = Number(invSnap.data().apartado||0);
+        if(invSnap.exists) lecturasInv.push({item, invRef, disp:Number(invSnap.data().disponible||0), ap:Number(invSnap.data().apartado||0)});
+      }
+      for(const {item, invRef, disp, ap} of lecturasInv){
         if(activo(anterior) && nuevoEstado==='cancelado')
           tx.update(invRef, { disponible:disp+item.cantidad, apartado:Math.max(0,ap-item.cantidad), actualizadoEn:FV.serverTimestamp() });
         else if(activo(anterior) && nuevoEstado==='entregado')
@@ -1183,6 +1362,95 @@ async function generarCorte(negocio){
     cargarCortes(true);
   }catch(e){ toast(mensajeError(e), true); }
 }
+
+
+/* ============ Usuarios (solo admin) ============ */
+let cacheUsuarios = null;
+async function cargarUsuarios(forzar){
+  if(usuario.rol!=='admin') return;
+  if(cacheUsuarios && !forzar){ renderUsuarios(); return; }
+  $('usuariosList').innerHTML = '<p class="empty">Cargando…</p>';
+  try{
+    const snap = await db.collection('usuarios').limit(50).get();
+    cacheUsuarios = [];
+    snap.forEach(doc=>cacheUsuarios.push(Object.assign({id:doc.id}, doc.data())));
+    cacheUsuarios.sort((a,b)=>String(a.nombre||'').localeCompare(String(b.nombre||'')));
+    renderUsuarios();
+  }catch(e){ $('usuariosList').innerHTML = '<p class="empty">'+esc(mensajeError(e))+'</p>'; }
+}
+function renderUsuarios(){
+  if(!cacheUsuarios || !cacheUsuarios.length){
+    $('usuariosList').innerHTML = '<p class="empty">Sin usuarios registrados.</p>'; return;
+  }
+  $('usuariosList').innerHTML = tabla(['Nombre','Correo','Rol','Estado','Acciones'],
+    cacheUsuarios.map(u=>{
+      const rol = String(u.rol||'').toLowerCase();
+      const activo = u.activo!==false;
+      if(rol==='admin'){
+        return '<tr><td><b>'+esc(u.nombre||'')+'</b></td><td>'+esc(u.correo||'')+'</td><td><span class="tag">Admin</span></td>'+
+          '<td><span class="tag green">Activo</span></td><td><small style="color:var(--muted)">Admin único, protegido</small></td></tr>';
+      }
+      return '<tr><td><b>'+esc(u.nombre||'')+'</b></td><td>'+esc(u.correo||'')+'</td>'+
+        '<td><select style="min-height:44px;padding:6px" onchange="cambiarRolUsuario(\''+u.id+'\',this.value)">'+
+          '<option value="fisico"'+(rol==='fisico'?' selected':'')+'>Tienda física</option>'+
+          '<option value="online"'+(rol==='online'?' selected':'')+'>Online</option></select></td>'+
+        '<td>'+(activo?'<span class="tag green">Activo</span>':'<span class="tag red">Desactivado</span>')+'</td>'+
+        '<td><button class="btn small" onclick="toggleActivoUsuario(\''+u.id+'\','+(!activo)+')">'+(activo?'Desactivar':'Activar')+'</button></td></tr>';
+    }).join(''));
+}
+async function cambiarRolUsuario(uid, rol){
+  if(!['fisico','online'].includes(rol)){ toast('Rol no válido.', true); return; }
+  try{
+    await db.collection('usuarios').doc(uid).update({ rol, actualizadoEn:FV.serverTimestamp() });
+    toast('Rol actualizado a '+(rol==='fisico'?'tienda física':'online')+'.');
+    cacheUsuarios = null; cargarUsuarios(true);
+  }catch(e){ toast(mensajeError(e), true); cargarUsuarios(true); }
+}
+async function toggleActivoUsuario(uid, activar){
+  try{
+    await db.collection('usuarios').doc(uid).update({ activo:activar, actualizadoEn:FV.serverTimestamp() });
+    toast(activar ? 'Usuario activado.' : 'Usuario desactivado: ya no puede entrar a la app.');
+    cacheUsuarios = null; cargarUsuarios(true);
+  }catch(e){ toast(mensajeError(e), true); }
+}
+$('crearUsuarioBtn').addEventListener('click', async ()=>{
+  if(usuario.rol!=='admin'){ toast('Solo el admin puede crear usuarios.', true); return; }
+  const nombre = $('newUserNombre').value.trim();
+  const correo = $('newUserCorreo').value.trim().toLowerCase();
+  const pass = $('newUserPass').value;
+  const rol = $('newUserRol').value;
+  if(!nombre){ toast('Falta el nombre.', true); return; }
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo)){ toast('Ese correo no tiene formato válido.', true); return; }
+  if(pass.length<6){ toast('La contraseña temporal debe tener mínimo 6 caracteres.', true); return; }
+  if(!['fisico','online'].includes(rol)){ toast('El rol solo puede ser tienda física u online.', true); return; }
+  $('crearUsuarioBtn').disabled = true;
+  let secundaria = null;
+  try{
+    // Segunda instancia para no cerrar la sesión del admin.
+    secundaria = firebase.initializeApp(firebaseConfig, 'alta-usuarios-'+Date.now());
+    const cred = await secundaria.auth().createUserWithEmailAndPassword(correo, pass);
+    const uid = cred.user.uid;
+    await secundaria.auth().signOut();
+    await db.collection('usuarios').doc(uid).set({
+      nombre, correo, rol, activo:true,
+      creadoPor:usuario.uid, creadoEn:FV.serverTimestamp(), actualizadoEn:FV.serverTimestamp()
+    });
+    const ok = $('usuarioOk');
+    ok.textContent = '✓ Usuario creado: '+nombre+' ('+(rol==='fisico'?'tienda física':'online')+'). Pásale su correo y contraseña temporal.';
+    ok.classList.remove('hidden');
+    clearTimeout(ok._h); ok._h = setTimeout(()=>ok.classList.add('hidden'), 8000);
+    toast('Usuario creado: '+nombre);
+    $('newUserNombre').value=''; $('newUserCorreo').value=''; $('newUserPass').value='';
+    cacheUsuarios = null; cargarUsuarios(true);
+  }catch(e){
+    const c = (e && e.code) || '';
+    toast(c.includes('email-already-in-use') ? 'Ese correo ya tiene una cuenta.' :
+          c.includes('weak-password') ? 'Contraseña muy débil: mínimo 6 caracteres.' : mensajeError(e), true);
+  }finally{
+    if(secundaria){ try{ await secundaria.delete(); }catch(_){} }
+    $('crearUsuarioBtn').disabled = false;
+  }
+});
 
 /* ============ Inicio de la página ============ */
 $('histDate').value = hoyDia();
