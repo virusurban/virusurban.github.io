@@ -1,279 +1,1193 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <title>Ticket Vir~Us Urban</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-
-  <link href="https://fonts.googleapis.com/css2?family=UnifrakturCook:wght@700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet">
-
-  <style>
-    /* 3. TODO EN NEGRITAS (Global) */
-    body, input, select, textarea, button, .form-control {
-      font-weight: bold !important;
-      color: #000 !important; /* Negro puro para impresión */
-    }
-
-    /* RESET BÁSICO */
-    body {
-      background-color: #ffffff;
-      font-family: "Roboto", sans-serif;
-      margin: 0;
-      padding: 0;
-    }
-
-    /* CONTENEDOR PRINCIPAL */
-    .ticket-wrapper {
-      width: 100%;
-      min-height: 100vh;
-      padding: 0;
-      display: block;
-    }
-
-    /* CUERPO DEL TICKET */
-    .ticket {
-      background-color: #ffffff;
-      width: 100%;
-      max-width: 100%;
-      border: none;
-      padding: 1rem;
-    }
-
-    /* FECHA Y HORA */
-    .date-time {
-      text-align: left;
-      font-family: "Roboto", monospace;
-      font-size: 0.9rem;
-      margin-bottom: 0.5rem;
-    }
-
-    /* NOMBRE DE MARCA */
-    .brand-name {
-      font-family: "UnifrakturCook", system-ui;
-      text-align: center;
-      font-size: 4rem; 
-      line-height: 1;
-      cursor: pointer;
-      margin-bottom: 1.5rem;
-    }
-
-    /* 2. ESTILOS DE TABLA SIN BORDES */
-    .ticket-table, 
-    .ticket-table * {
-      border: none !important; /* Elimina todos los bordes */
-      border-color: transparent !important;
-    }
-    .ticket-table {
-      width: 100%;
-    }
-
-    .ticket-table th,
-    .ticket-table td {
-      padding: 0.5rem;
-      vertical-align: middle;
-      /* Eliminé el border: 2px solid... */
-    }
-    
-    /* INPUTS */
-    .ticket-table input {
-      border: none;
-      outline: none;
-      width: 100%;
-      background: transparent;
-      padding: 0;
-      font-size: 1.1rem;
-    }
-    
-    /* 1. CENTRAR CANTIDAD */
-    .quantity-input {
-      text-align: center;
-    }
-
-    .price-input {
-      text-align: right;
-    }
-
-    input::-webkit-outer-spin-button,
-    input::-webkit-inner-spin-button {
-      -webkit-appearance: none;
-      margin: 0;
-    }
-
-    /* TEXTOS FINALES */
-    .ticket-message {
-      text-align: center;
-      margin-top: 2rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-    }
-
-    .festive-text {
-      font-family: "Mountains of Christmas", cursive;
-      font-size: 1.2rem;
-      letter-spacing: 2px;
-    }
-
-    #grand-total {
-        font-size: 1.3rem;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vir~Us Urban — Sistema de tickets</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=UnifrakturCook:wght@700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#0d0d0f;--panel:#17171b;--panel2:#1f1f25;--line:#2c2c34;--text:#f2f2f2;--muted:#a7a7b3;--red:#d92b2b;--green:#2fbf71;--amber:#f5a623;--blue:#4da3ff;--radius:14px}
+  *{box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:Roboto,system-ui,sans-serif;margin:0}
+  header{position:sticky;top:0;z-index:20;background:#000;border-bottom:1px solid var(--line);padding:10px 16px}
+  .brand{font-family:'UnifrakturCook',Georgia,serif;font-size:34px;line-height:1;text-align:center}
+  .sub{text-align:center;color:var(--muted);font-size:12px;margin-top:2px}
+  .userbar{display:flex;gap:8px;justify-content:center;align-items:center;margin-top:8px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+  .btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:10px 16px;cursor:pointer;font-size:15px;min-height:44px}
+  .btn.primary{background:var(--text);color:#000;font-weight:700}
+  .btn.red{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+  .btn.small{padding:8px 12px;font-size:13px;min-height:44px}
+  .btn:disabled{opacity:.5;cursor:wait}
+  nav{display:flex;gap:8px;overflow-x:auto;padding:12px 16px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:104px;z-index:15}
+  nav button{white-space:nowrap;background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer}
+  nav button.active{background:var(--text);color:#000;font-weight:700}
+  main{max-width:1100px;margin:0 auto;padding:16px}
+  .screen{display:none}.screen.active{display:block}
+  h2{font-size:22px;margin:6px 0 4px}.hint{color:var(--muted);font-size:13px;margin-bottom:14px;line-height:1.45}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+  .card .label{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.6px}
+  .card .big{font-size:28px;font-weight:800;margin-top:6px}
+  .card .note{color:var(--muted);font-size:13px;margin-top:4px;line-height:1.5}
+  .cols{display:grid;grid-template-columns:1.4fr 1fr;gap:14px}@media(max-width:820px){.cols{grid-template-columns:1fr}nav{top:118px}}
+  label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
+  input,select,textarea{width:100%;background:#0a0a0c;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:16px;min-height:48px}
+  .tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -4px;padding:0 4px}
+  .tablewrap table{min-width:520px}
+  @media(max-width:820px){
+    body{padding-bottom:76px}
+    header{padding:8px 12px}.brand{font-size:28px}
+    nav{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:40;padding:8px 10px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line);border-bottom:none;background:#000}
+    nav button{flex:0 0 auto;min-height:48px;padding:10px 14px;font-size:14px}
+    main{padding:12px}
+    .card{padding:14px}
+    .grid{grid-template-columns:1fr 1fr;gap:10px}
+    .card .big{font-size:22px}
+    .row>.grow{flex:1 1 140px}
+    #cartBar{position:sticky;bottom:84px;z-index:10;background:#000;border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:center;margin-top:12px}
+    .ticket{padding:16px 12px}
+  }
+  @media(max-width:430px){.grid{grid-template-columns:1fr 1fr}.card .label{font-size:11px}}
+  #cartBar{display:none}
+  @media(max-width:820px){#cartBar{display:flex}}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--blue)}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+  th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+  .tag{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;border:1px solid var(--line);background:var(--panel2);white-space:nowrap}
+  .tag.green{color:var(--green);border-color:var(--green)}.tag.amber{color:var(--amber);border-color:var(--amber)}
+  .tag.red{color:#ff7b7b;border-color:var(--red)}.tag.blue{color:var(--blue);border-color:var(--blue)}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.grow{flex:1}
+  .total{font-size:24px;font-weight:800;text-align:right;margin-top:12px}
+  .ticket{background:#fff;color:#111;border-radius:8px;padding:20px;max-width:380px;margin:0 auto}
+  .ticket .tbrand{font-family:'UnifrakturCook',Georgia,serif;font-size:38px;text-align:center;line-height:1}
+  .ticket hr{border:none;border-top:1px dashed #999;margin:12px 0}
+  .ticket table{font-size:14px;font-weight:700}.ticket th,.ticket td{border:none;padding:4px 2px;color:#111}
+  .ticket .ttotal{text-align:right;font-weight:800;font-size:18px}
+  .ticket .foot{text-align:center;font-size:13px;margin-top:10px;text-transform:uppercase;letter-spacing:.05em;font-weight:700}
+  .banner{background:#241a05;border:1px solid var(--amber);color:#ffd98a;border-radius:var(--radius);padding:12px 14px;font-size:13px;margin-bottom:14px;line-height:1.45}
+  .empty{color:var(--muted);text-align:center;padding:26px 10px}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(90px);background:var(--text);color:#000;font-weight:700;padding:12px 18px;border-radius:999px;transition:.25s;z-index:60;max-width:92vw;text-align:center}
+  .toast.show{transform:translateX(-50%) translateY(0)}
+  .toast.error{background:var(--red);color:#fff}
+  .searchresults{margin-top:8px;display:grid;gap:8px}
+  .clienthit{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;text-align:left;color:var(--text);width:100%}
+  #loginView{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px}
+  #loginView .card{width:100%;max-width:400px}
+  .hidden{display:none!important}
+  @media print{
+    body{background:#fff}header,nav,.no-print,.toast{display:none!important}
+    main{padding:0}.screen{display:none!important}
+    #printArea{display:block!important}
+    .ticket{max-width:100%;border-radius:0}
+  }
+  #printArea{display:none}
+</style>
 </head>
 <body>
 
-  <div class="ticket-wrapper">
-    <div class="ticket">
-      
-      <div id="date-time" class="date-time"></div>
-
-      <div class="text-center">
-        <h1 class="brand-name" id="trigger-add-row">
-          Vir~Us Urban
-        </h1>
-      </div>
-
-      <script>
-        document.getElementById("trigger-add-row").addEventListener("click", function() {
-          document.getElementById("add-row").click();
-        });
-      </script>
-
-      <div class="table-responsive">
-        <table class="table ticket-table mb-2">
-          <thead>
-            <tr>
-              <th style="width: 80%;">PRODUCTO</th>
-              <th style="width: 5%; text-align: center;">CANTIDAD</th>
-              <th style="width: 15%; text-align: right;">PRECIO</th>
-            </tr>
-          </thead>
-          <tbody id="items-body">
-            </tbody>
-          <tfoot>
-            <tr>
-              <th colspan="2" class="text-end" style="padding-right: 1rem; font-size: 1.2rem;">TOTAL</th>
-              <th class="text-end">
-                <span id="grand-total">$0.00</span>
-              </th>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
-
-      <button type="button" id="add-row" class="d-none">Agregar</button>
-
-      <p class="ticket-message mb-0">
-        Les deseamos felices fiestas
-      </p>
-      
-    </div>
+<!-- LOGIN -->
+<div id="loginView">
+  <div class="card">
+    <div class="brand">Vir~Us Urban</div>
+    <div class="sub">Sistema de tickets · tienda física + online</div>
+    <label>Correo</label>
+    <input id="loginEmail" type="email" autocomplete="username" placeholder="tu@correo.com">
+    <label>Contraseña</label>
+    <input id="loginPass" type="password" autocomplete="current-password" placeholder="••••••••">
+    <div style="height:14px"></div>
+    <button class="btn primary" id="loginBtn" style="width:100%">Entrar</button>
+    <p class="hint" id="loginError" style="color:#ff7b7b;margin-top:12px"></p>
+    <p class="hint">Acceso solo para Brandon y tienda física. Los clientes no necesitan cuenta.</p>
   </div>
+</div>
 
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<!-- APP -->
+<div id="appView" class="hidden">
+<header>
+  <div class="brand">Vir~Us Urban</div>
+  <div class="sub">Tienda física + pedidos online</div>
+  <div class="userbar">
+    <span id="userInfo"></span>
+    <button class="btn small" id="logoutBtn">Cerrar sesión</button>
+  </div>
+</header>
 
-  <script>
-    /* ----------------------------------------------------
-       FECHA Y HORA
-       ---------------------------------------------------- */
-    function updateDateTime() {
-        const now = new Date();
-        const options = { 
-            year: 'numeric', month: '2-digit', day: '2-digit', 
-            hour: 'numeric', minute: '2-digit', hour12: true 
-        };
-        document.getElementById('date-time').textContent = now.toLocaleString('es-MX', options).replace(',', '');
+<nav id="mainnav">
+  <button data-screen="dashboard" class="active">Inicio</button>
+  <button data-screen="venta" data-roles="admin fisico">Venta física</button>
+  <button data-screen="pedido" data-roles="admin online">Pedido online</button>
+  <button data-screen="clientes" data-roles="admin online">Clientes</button>
+  <button data-screen="inventario">Inventario</button>
+  <button data-screen="consignacion" data-roles="admin fisico">Consignación</button>
+  <button data-screen="historial">Historial</button>
+  <button data-screen="corte">Corte ocasional</button>
+</nav>
+
+<main>
+  <section class="screen active" id="screen-dashboard">
+    <h2 id="dashTitle">Inicio</h2>
+    <p class="hint" id="dashHint"></p>
+    <div class="grid" id="dashCards"></div>
+    <div style="height:14px"></div>
+    <div class="cols">
+      <div class="card" id="dashPedidosCard">
+        <div class="label">Pedidos online por entregar</div>
+        <div id="dashPedidos"><p class="empty">Cargando…</p></div>
+      </div>
+      <div class="card">
+        <div class="label">Alertas</div>
+        <div id="dashAlertas" style="margin-top:10px;line-height:2"><p class="empty">Cargando…</p></div>
+      </div>
+    </div>
+    <div style="height:12px"></div>
+    <button class="btn small no-print" onclick="cargarDashboard(true)">Actualizar</button>
+  </section>
+
+  <section class="screen" id="screen-venta">
+    <h2>Venta física</h2>
+    <p class="hint">Punto de venta de la tienda. Cliente opcional. Los productos de consignación generan liquidación para Brandon al venderse.</p>
+    <div class="cols">
+      <div class="card">
+        <label>Buscar producto</label>
+        <input id="posSearch" placeholder="Ej. playera, sudadera, gorra…">
+        <div id="posList"><p class="empty">Cargando catálogo…</p></div>
+        <button class="btn small" onclick="cargarCatalogoFisico(true)">Actualizar catálogo</button>
+      </div>
+      <div class="card">
+        <div class="label">Ticket en curso</div>
+        <div id="cartList"><p class="empty">Agrega productos</p></div>
+        <label>Cliente (opcional)</label>
+        <input id="ventaCliente" placeholder="Nombre, si aplica">
+        <label>Teléfono (opcional)</label>
+        <input id="ventaTelefono" inputmode="tel" placeholder="10 dígitos">
+        <label>Método de pago</label>
+        <select id="payMethod"><option value="efectivo">Efectivo</option><option value="tarjeta">Tarjeta</option><option value="transferencia">Transferencia</option><option value="mixto">Mixto</option></select>
+        <label>Paga con</label>
+        <input id="payWith" type="number" min="0" placeholder="$0.00">
+        <div class="total">TOTAL <span id="cartTotal">$0</span></div>
+        <p class="hint" id="changeHint" style="text-align:right"></p>
+        <button class="btn primary" id="cobrarBtn" style="width:100%">Cobrar y generar ticket</button>
+      </div>
+    </div>
+    <div id="cartBar" class="no-print"><span class="grow"><b id="cartBarTotal">$0</b> · <span id="cartBarItems">0 productos</span></span><button class="btn primary" onclick="document.getElementById('cobrarBtn').scrollIntoView({behavior:'smooth',block:'center'})">Cobrar</button></div>
+    <div style="height:14px"></div>
+    <div id="ticketPreviewWrap"></div>
+  </section>
+
+  <section class="screen" id="screen-pedido">
+    <h2>Nuevo pedido online</h2>
+    <p class="hint">Lo registras manualmente. Busca al cliente por teléfono o nombre: si ya existe se selecciona y el pedido queda en su historial; si no, se da de alta al guardar.</p>
+    <div class="cols">
+      <div class="card">
+        <label>Buscar cliente por teléfono o nombre</label>
+        <input id="clientSearch" placeholder="Ej. 3312345678 o María">
+        <div class="searchresults" id="clientResults"></div>
+        <label>Nombre *</label><input id="clientName" placeholder="Nombre del cliente">
+        <label>Teléfono / WhatsApp *</label><input id="clientPhone" inputmode="tel" placeholder="10 dígitos">
+        <label>Origen</label>
+        <select id="orderOrigin"><option>WhatsApp</option><option>Instagram</option><option>Facebook</option><option>Otro</option></select>
+        <label>Fecha de entrega</label><input id="orderDate" type="date">
+        <label>Entrega</label>
+        <select id="orderDelivery"><option>Recoger</option><option>Punto medio</option><option>Envío</option></select>
+        <label>Notas del diseño</label><textarea id="orderNotes" rows="3" placeholder="Logo chico al frente, diseño grande atrás…"></textarea>
+      </div>
+      <div class="card">
+        <div class="label">Pedido</div>
+        <label>Producto</label>
+        <select id="orderProduct"><option value="">Cargando productos…</option></select>
+        <button class="btn small" onclick="cargarCatalogoOnline(true)">Actualizar productos</button>
+        <label>Cantidad</label><input id="orderQty" type="number" value="1" min="1">
+        <label>Precio unitario</label><input id="orderPrice" type="number" min="0" placeholder="$0">
+        <label>Anticipo</label><input id="orderDeposit" type="number" value="0" min="0">
+        <label>Estado</label>
+        <select id="orderStatus"><option value="nuevo">Nuevo</option><option value="en_diseno">En diseño</option><option value="produccion">Producción</option><option value="listo">Listo</option></select>
+        <div class="total">TOTAL <span id="orderTotal">$0</span></div>
+        <p class="hint" style="text-align:right">Saldo: <b id="orderBalance">$0</b> · el inventario se aparta al guardar</p>
+        <button class="btn primary" id="guardarPedidoBtn" style="width:100%">Guardar pedido y apartar inventario</button>
+        <div id="pedidoGuardado" style="margin-top:12px"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen" id="screen-clientes">
+    <h2>Clientes online</h2>
+    <p class="hint">Solo los ves tú. El teléfono de 10 dígitos es la llave única, sin duplicados aunque se escriba con +52 o espacios.</p>
+    <div class="card">
+      <div class="row">
+        <input id="clientsFilter" class="grow" placeholder="Buscar por nombre o teléfono…">
+        <button class="btn primary" id="clientsSearchBtn">Buscar</button>
+        <button class="btn" onclick="cargarClientes()">Ver recientes</button>
+      </div>
+      <div id="clientsList"><p class="empty">Cargando…</p></div>
+      <div id="clientDetail"></div>
+    </div>
+  </section>
+
+  <section class="screen" id="screen-inventario">
+    <h2>Inventario</h2>
+    <p class="hint">Separado por negocio y ubicación. Sin fotos, para cuidar el plan gratuito.</p>
+    <div class="row" style="margin-bottom:12px" id="invTabs">
+      <button class="btn small invtab primary" data-inv="online" data-roles="admin online">Online</button>
+      <button class="btn small invtab" data-inv="fisico" data-roles="admin fisico">Tienda física</button>
+      <button class="btn small invtab" data-inv="consignacion" data-roles="admin fisico">Consignación en tienda</button>
+      <span class="grow"></span>
+      <button class="btn small" onclick="cargarInventario(invActual,true)">Actualizar</button>
+    </div>
+    <div class="card"><div id="invList"><p class="empty">Cargando…</p></div></div>
+    <div style="height:14px"></div>
+    <div class="cols">
+      <div class="card">
+        <div class="label">Alta de producto</div>
+        <label>Negocio / ubicación</label>
+        <select id="newProdNegocio">
+          <option value="online" data-roles="admin online">Online</option>
+          <option value="fisico" data-roles="admin fisico">Tienda física</option>
+          <option value="consignacion" data-roles="admin fisico">Consignación en tienda (producto de Brandon)</option>
+        </select>
+        <label>Nombre *</label><input id="newProdNombre" placeholder="Ej. Playera DTF Calavera">
+        <label>Categoría</label><input id="newProdCategoria" placeholder="Ej. Playeras">
+        <div class="row">
+          <div class="grow"><label>Talla</label><input id="newProdTalla" placeholder="M"></div>
+          <div class="grow"><label>Color</label><input id="newProdColor" placeholder="Negro"></div>
+        </div>
+        <label>Precio de venta *</label><input id="newProdPrecio" type="number" min="0" placeholder="$0">
+        <div id="precioConsWrap" class="hidden">
+          <label>Precio de consignación (lo que te paga tu hermano) *</label>
+          <input id="newProdPrecioCons" type="number" min="0" placeholder="$0">
+          <p class="hint" id="gananciaHint"></p>
+        </div>
+        <div class="row">
+          <div class="grow"><label>Existencia inicial</label><input id="newProdStock" type="number" min="0" value="0"></div>
+          <div class="grow"><label>Stock mínimo</label><input id="newProdMinimo" type="number" min="0" value="3"></div>
+        </div>
+        <div style="height:10px"></div>
+        <button class="btn primary" id="altaProductoBtn" style="width:100%">Dar de alta</button>
+      </div>
+      <div class="card">
+        <div class="label">Movimiento de inventario</div>
+        <p class="hint">Entrada suma existencia. Ajuste puede sumar o restar según el signo. Aplica a la pestaña que estás viendo.</p>
+        <label>Producto</label><select id="movProducto"><option value="">Carga primero el inventario</option></select>
+        <label>Tipo</label>
+        <select id="movTipo"><option value="entrada">Entrada (+)</option><option value="ajuste">Ajuste (+ / −)</option><option value="merma">Merma (−)</option></select>
+        <label>Cantidad</label><input id="movCantidad" type="number" value="1">
+        <label>Motivo</label><input id="movMotivo" placeholder="Ej. llegó mercancía, conteo físico…">
+        <div style="height:10px"></div>
+        <button class="btn primary" id="movBtn" style="width:100%">Registrar movimiento</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen" id="screen-consignacion">
+    <h2>Consignación en tienda física</h2>
+    <p class="hint">Brandon pone el precio de consignación; la tienda pone el precio de venta y se queda la diferencia. Al venderse se genera la liquidación.</p>
+    <div class="grid" id="consCards"></div>
+    <div style="height:14px"></div>
+    <div class="card">
+      <div class="label">Existencias en tienda</div>
+      <div id="consStock"><p class="empty">Cargando…</p></div>
+    </div>
+    <div style="height:14px"></div>
+    <div class="card">
+      <div class="row"><span class="label grow">Liquidaciones pendientes</span>
+      <button class="btn small" onclick="cargarConsignacion(true)">Actualizar</button></div>
+      <div id="liqList"><p class="empty">Cargando…</p></div>
+    </div>
+  </section>
+
+  <section class="screen" id="screen-historial">
+    <h2>Historial</h2>
+    <div class="banner">Plan gratuito: por defecto solo se carga <b>el día actual</b>. Para otro día elige la fecha; para un ticket específico búscalo por folio o teléfono. Nunca se carga todo de golpe.</div>
+    <div class="card">
+      <div class="row">
+        <input type="date" id="histDate" class="grow">
+        <input id="histSearch" class="grow" placeholder="Folio (F-0001 / V-0001) o teléfono…">
+        <button class="btn primary" id="histSearchBtn">Buscar</button>
+        <button class="btn" id="histTodayBtn">Solo hoy</button>
+      </div>
+      <div id="histList"><p class="empty">Cargando…</p></div>
+      <p class="hint" id="histNote" style="margin-top:10px"></p>
+    </div>
+    <div style="height:14px"></div>
+    <div id="histTicketWrap"></div>
+  </section>
+
+  <section class="screen" id="screen-corte">
+    <h2>Corte ocasional</h2>
+    <p class="hint">No es diario ni obligatorio, porque no todos los días hay ventas. Cuando lo pidas, abarca desde el último corte hasta hoy.</p>
+    <div class="grid" id="corteCards"></div>
+    <div style="height:12px"></div>
+    <button class="btn small" onclick="cargarCortes(true)">Actualizar</button>
+    <div style="height:14px"></div>
+    <div class="card">
+      <div class="label">Últimos cortes</div>
+      <div id="corteList"><p class="empty">Cargando…</p></div>
+    </div>
+  </section>
+</main>
+</div>
+
+<div id="printArea"></div>
+<div class="toast" id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+'use strict';
+/* ============ Firebase ============ */
+const firebaseConfig = {
+  apiKey: "AIzaSyBcW18LkvV2zQwOCo3phubGYjBgcSxMUi8",
+  authDomain: "virusurban.firebaseapp.com",
+  projectId: "virusurban",
+  storageBucket: "virusurban.firebasestorage.app",
+  messagingSenderId: "857850535279",
+  appId: "1:857850535279:web:9acbcdb3369aa03fa49c9a"
+};
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+const FV = firebase.firestore.FieldValue;
+
+/* ============ Estado y utilidades ============ */
+let usuario = null; // {uid, correo, nombre, rol}
+let invActual = 'online';
+const cache = { catalogoFisico:null, catalogoOnline:null, inventario:{}, consignacion:null, cortes:null };
+const MENSAJE_TICKET = 'Les deseamos felices fiestas';
+const $ = id => document.getElementById(id);
+const money = n => '$' + Number(n||0).toLocaleString('es-MX',{minimumFractionDigits:0,maximumFractionDigits:2});
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function hoyDia(d){
+  d = d || new Date();
+  const p = n => String(n).padStart(2,'0');
+  return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());
+}
+function normTelefono(s){
+  let d = String(s||'').replace(/\D/g,'');
+  if (d.length===12 && d.startsWith('52')) d = d.slice(2);
+  if (d.length===13 && d.startsWith('521')) d = d.slice(3);
+  return d;
+}
+function toast(msg, esError){
+  const t = $('toast'); t.textContent = msg;
+  t.classList.toggle('error', !!esError); t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove('show'), 3200);
+}
+function mensajeError(e){
+  const c = (e && e.code) || '';
+  if (c.includes('permission-denied')) return 'Sin permiso para eso con tu rol. Si crees que es un error, avísale a Brandon.';
+  if (c.includes('unavailable') || c.includes('network')) return 'Sin conexión. Revisa tu internet e inténtalo de nuevo.';
+  if (c.includes('auth/invalid-credential') || c.includes('auth/wrong-password') || c.includes('auth/user-not-found')) return 'Correo o contraseña incorrectos.';
+  if (c.includes('auth/too-many-requests')) return 'Demasiados intentos. Espera unos minutos.';
+  if (c.includes('auth/invalid-email')) return 'Ese correo no tiene formato válido.';
+  return (e && e.message) || 'Algo salió mal. Inténtalo de nuevo.';
+}
+function puedeVer(negocio){
+  if (!usuario) return false;
+  if (usuario.rol==='admin') return true;
+  return usuario.rol===negocio;
+}
+const ESTADOS = {nuevo:'Nuevo',en_diseno:'En diseño',produccion:'Producción',listo:'Listo',entregado:'Entregado',cancelado:'Cancelado',pagada:'Pagada',pendiente:'Pendiente',pagado:'Pagado'};
+function tagEstado(e){
+  const cls = e==='listo'||e==='entregado'||e==='pagada'||e==='pagado' ? 'green'
+    : e==='cancelado' ? 'red' : e==='produccion'||e==='pendiente' ? 'amber' : 'blue';
+  return '<span class="tag '+cls+'">'+esc(ESTADOS[e]||e)+'</span>';
+}
+
+function tabla(head, rowsHtml){
+  return '<div class="tablewrap"><table><thead><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rowsHtml+'</tbody></table></div>';
+}
+function variante(p){ return [p.talla,p.color].filter(Boolean).join(' · '); }
+
+/* ============ Login y roles ============ */
+auth.onAuthStateChanged(async user=>{
+  if(!user){ usuario=null; $('loginView').classList.remove('hidden'); $('appView').classList.add('hidden'); return; }
+  try{
+    const doc = await db.collection('usuarios').doc(user.uid).get();
+    if(!doc.exists){
+      $('loginError').textContent = 'Tu usuario no tiene rol asignado. Pídele a Brandon que te lo asigne.';
+      await auth.signOut(); return;
     }
-    updateDateTime();
-    setInterval(updateDateTime, 60000);
+    const d = doc.data();
+    usuario = { uid:user.uid, correo:user.email, nombre:d.nombre||user.email, rol:String(d.rol||'').toLowerCase() };
+    if(!['admin','fisico','online'].includes(usuario.rol)){
+      $('loginError').textContent = 'Tu rol no es válido: '+usuario.rol;
+      await auth.signOut(); return;
+    }
+    $('loginView').classList.add('hidden'); $('appView').classList.remove('hidden');
+    $('userInfo').textContent = usuario.nombre+' · '+({admin:'Admin',fisico:'Tienda física',online:'Online'}[usuario.rol]);
+    aplicarRoles();
+    go('dashboard');
+  }catch(e){ $('loginError').textContent = mensajeError(e); }
+});
+$('loginBtn').addEventListener('click', async ()=>{
+  const email = $('loginEmail').value.trim(), pass = $('loginPass').value;
+  if(!email || !pass){ $('loginError').textContent='Escribe correo y contraseña.'; return; }
+  $('loginBtn').disabled = true; $('loginError').textContent='';
+  try{ await auth.signInWithEmailAndPassword(email, pass); }
+  catch(e){ $('loginError').textContent = mensajeError(e); }
+  finally{ $('loginBtn').disabled = false; }
+});
+$('loginPass').addEventListener('keydown', e=>{ if(e.key==='Enter') $('loginBtn').click(); });
+$('logoutBtn').addEventListener('click', ()=>auth.signOut());
 
-    /* ----------------------------------------------------
-       LÓGICA DE TABLA
-       ---------------------------------------------------- */
-    (function () {
-      const tbody = document.getElementById("items-body");
-      const addRowBtn = document.getElementById("add-row");
-      const grandTotalEl = document.getElementById("grand-total");
+function aplicarRoles(){
+  document.querySelectorAll('[data-roles]').forEach(el=>{
+    el.style.display = el.dataset.roles.split(' ').includes(usuario.rol) ? '' : 'none';
+  });
+  // Pestaña de inventario inicial según rol
+  invActual = usuario.rol==='fisico' ? 'fisico' : 'online';
+  document.querySelectorAll('.invtab').forEach(b=>b.classList.toggle('primary', b.dataset.inv===invActual));
+  const sel = $('newProdNegocio');
+  [...sel.options].forEach(o=>{ if(o.style.display==='none' && sel.value===o.value) sel.value = invActual; });
+  sel.value = invActual; togglePrecioCons();
+}
+function go(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active', s.id==='screen-'+id));
+  document.querySelectorAll('#mainnav button').forEach(x=>x.classList.toggle('active', x.dataset.screen===id));
+  window.scrollTo({top:0});
+  if(id==='dashboard') cargarDashboard();
+  if(id==='venta') cargarCatalogoFisico();
+  if(id==='pedido') cargarCatalogoOnline();
+  if(id==='clientes') cargarClientes();
+  if(id==='inventario') cargarInventario(invActual);
+  if(id==='consignacion') cargarConsignacion();
+  if(id==='historial' && !$('histList').dataset.cargado) cargarHistorialDia(hoyDia());
+  if(id==='corte') cargarCortes();
+}
+$('mainnav').addEventListener('click', e=>{
+  const b = e.target.closest('button'); if(b) go(b.dataset.screen);
+});
 
-      const moneyFormatter = new Intl.NumberFormat('es-MX', {
-        style: 'currency', currency: 'MXN', minimumFractionDigits: 2
+/* ============ Ticket imprimible ============ */
+function ticketHtml(t){
+  const fecha = t.creadoEn && t.creadoEn.toDate ? t.creadoEn.toDate() : new Date();
+  const items = (t.items||[]).map(i=>
+    '<tr><td>'+esc(i.nombre)+(variante(i)?'<br><small>'+esc(variante(i))+'</small>':'')+'</td><td style="text-align:center">'+i.cantidad+'</td><td style="text-align:right">'+money(i.cantidad*i.precio)+'</td></tr>').join('');
+  let extra = '';
+  if(t.negocio==='online'){
+    extra = '<hr><div style="font-size:14px;font-weight:700">Anticipo: '+money(t.anticipo)+'<br>Saldo: '+money(t.saldo)+
+      (t.fechaEntrega?'<br>Entrega: '+esc(t.fechaEntrega):'')+'</div>';
+  } else if(t.metodoPago){
+    extra = '<div style="font-size:13px;font-weight:700">Pago: '+esc(t.metodoPago)+
+      (t.pagaCon?' · Pagó con '+money(t.pagaCon)+' · Cambio '+money(t.cambio||0):'')+'</div>';
+  }
+  return '<div class="ticket"><div class="tbrand">Vir~Us Urban</div>'+
+    '<div style="text-align:center;font-size:13px;font-weight:700">'+(t.negocio==='online'?'Pedido online':'Tienda física')+' · Folio '+esc(t.folio||'')+'<br>'+
+    fecha.toLocaleString('es-MX',{dateStyle:'short',timeStyle:'short'})+
+    (t.clienteNombre?'<br>Cliente: '+esc(t.clienteNombre):'')+'</div><hr>'+
+    '<table><thead><tr><th>PRODUCTO</th><th style="text-align:center">CANTIDAD</th><th style="text-align:right">PRECIO</th></tr></thead><tbody>'+items+'</tbody></table><hr>'+
+    '<div class="ttotal">TOTAL '+money(t.total)+'</div>'+extra+
+    '<div class="foot">'+esc(t.mensaje||MENSAJE_TICKET)+'<br>Gracias por tu compra</div></div>';
+}
+function mostrarTicket(t, contenedorId){
+  $(contenedorId).innerHTML = ticketHtml(t) +
+    '<div class="row no-print" style="justify-content:center;margin-top:12px">'+
+    '<button class="btn primary" onclick="imprimirTicket()">Imprimir / guardar PDF</button></div>';
+  $('printArea').innerHTML = ticketHtml(t);
+}
+function imprimirTicket(){ window.print(); }
+
+/* ============ Inicio ============ */
+async function cargarDashboard(forzar){
+  if(!usuario) return;
+  const hoy = hoyDia();
+  $('dashTitle').textContent = 'Inicio · '+({admin:'Admin',fisico:'Tienda física',online:'Online'}[usuario.rol]);
+  $('dashHint').textContent = usuario.rol==='admin' ? 'Ves los dos negocios. Solo se carga el resumen de hoy y listas cortas, para cuidar el plan gratuito.'
+    : usuario.rol==='fisico' ? 'Solo tu tienda: ventas, inventario, consignación y corte. No ves clientes ni pedidos online.'
+    : 'Pedidos de redes que registras manualmente, con clientes por teléfono, anticipos y estados.';
+  $('dashPedidosCard').style.display = puedeVer('online') ? '' : 'none';
+  try{
+    const cards = [], alertas = [];
+    if(puedeVer('fisico')){
+      const r = await db.collection('resumenes').doc('fisico_'+hoy).get();
+      const d = r.exists ? r.data() : {};
+      cards.push(['Ventas hoy · Física', money(d.ventas), (d.transacciones||0)+' tickets']);
+    }
+    if(puedeVer('online')){
+      const r = await db.collection('resumenes').doc('online_'+hoy).get();
+      const d = r.exists ? r.data() : {};
+      cards.push(['Pedidos hoy · Online', money(d.ventas), (d.transacciones||0)+' pedidos · anticipos '+money(d.anticipos)]);
+    }
+    if(puedeVer('fisico')){
+      const liq = await db.collection('liquidaciones').where('estado','==','pendiente').limit(20).get();
+      let monto = 0; liq.forEach(doc=>{ monto += Number(doc.data().totalConsignacion||0); });
+      cards.push(['Consignación por liquidar', money(monto), liq.size+' liquidaciones pendientes']);
+      if(monto>0) alertas.push('<span class="tag amber">Consignación</span> '+money(monto)+' por liquidar');
+    }
+    if(puedeVer('online')){
+      const ped = await db.collection('pedidos_online').where('estado','in',['nuevo','en_diseno','produccion','listo']).limit(20).get();
+      cards.push(['Pedidos por entregar', String(ped.size), 'En curso (máx. 20 en pantalla)']);
+      const rows = [];
+      ped.forEach(doc=>{ const p=doc.data(); rows.push('<tr><td><b>'+esc(p.folio)+'</b></td><td>'+esc(p.clienteNombre)+'</td><td>'+esc(p.fechaEntrega||'—')+'</td><td>'+money(p.saldo)+'</td><td>'+tagEstado(p.estado)+'</td></tr>'); });
+      $('dashPedidos').innerHTML = rows.length ? tabla(['Folio','Cliente','Entrega','Saldo','Estado'], rows.join('')) : '<p class="empty">Sin pedidos en curso</p>';
+      const sal = await db.collection('clientes_online').where('saldo','>',0).limit(20).get();
+      let saldoTotal = 0; sal.forEach(doc=>{ saldoTotal += Number(doc.data().saldo||0); });
+      cards.push(['Saldos de clientes', money(saldoTotal), sal.size+' clientes con saldo']);
+      if(saldoTotal>0) alertas.push('<span class="tag blue">Saldos</span> '+money(saldoTotal)+' por cobrar a clientes');
+    }
+    $('dashCards').innerHTML = cards.map(c=>'<div class="card"><div class="label">'+c[0]+'</div><div class="big">'+c[1]+'</div><div class="note">'+c[2]+'</div></div>').join('');
+    $('dashAlertas').innerHTML = alertas.length ? alertas.join('<br>') : '<span class="tag green">Todo en orden</span>';
+  }catch(e){
+    $('dashCards').innerHTML = '<div class="card"><div class="label">Error</div><div class="note">'+esc(mensajeError(e))+'</div></div>';
+  }
+}
+
+/* ============ Venta física ============ */
+let carrito = [];
+async function cargarCatalogoFisico(forzar){
+  if(cache.catalogoFisico && !forzar){ renderPos(); return; }
+  $('posList').innerHTML = '<p class="empty">Cargando catálogo…</p>';
+  try{
+    const [fis, cons] = await Promise.all([
+      db.collection('inventario_fisico').limit(100).get(),
+      db.collection('inventario_consignacion').limit(100).get()
+    ]);
+    const items = [];
+    fis.forEach(doc=>items.push(Object.assign({id:doc.id, consignacion:false}, doc.data())));
+    cons.forEach(doc=>items.push(Object.assign({id:doc.id, consignacion:true}, doc.data())));
+    cache.catalogoFisico = items.filter(p=>p.activo!==false);
+    renderPos();
+  }catch(e){ $('posList').innerHTML = '<p class="empty">'+esc(mensajeError(e))+'</p>'; }
+}
+function renderPos(){
+  const q = $('posSearch').value.trim().toLowerCase();
+  const items = (cache.catalogoFisico||[]).filter(p=>!q || (p.nombre+' '+variante(p)).toLowerCase().includes(q));
+  if(!items.length){
+    $('posList').innerHTML = '<p class="empty">Sin productos. Da de alta productos en Inventario (tienda física o consignación).</p>';
+    return;
+  }
+  $('posList').innerHTML = tabla(['Producto','Existencia','Precio',''], items.map(p=>{
+    const idx = cache.catalogoFisico.indexOf(p);
+    return '<tr><td><b>'+esc(p.nombre)+'</b><br><small style="color:var(--muted)">'+esc(variante(p))+'</small> '+
+      (p.consignacion?'<span class="tag amber">Consignación</span>':'')+'</td><td>'+(p.disponible||0)+'</td><td>'+money(p.precio)+'</td>'+
+      '<td><button class="btn small" onclick="agregarCarrito('+idx+')" '+((p.disponible||0)<=0?'disabled':'')+'>Agregar</button></td></tr>';
+  }).join(''));
+}
+$('posSearch').addEventListener('input', renderPos);
+function agregarCarrito(idx){
+  const p = cache.catalogoFisico[idx];
+  const found = carrito.find(c=>c.id===p.id && c.consignacion===p.consignacion);
+  if(found){
+    if(found.cantidad >= (p.disponible||0)){ toast('No hay más existencia de ese producto.', true); return; }
+    found.cantidad++;
+  } else {
+    carrito.push({id:p.id, nombre:p.nombre, talla:p.talla||'', color:p.color||'', precio:Number(p.precio||0),
+      precioConsignacion:Number(p.precioConsignacion||0), consignacion:!!p.consignacion, cantidad:1});
+  }
+  renderCarrito();
+}
+function quitarCarrito(i){ carrito.splice(i,1); renderCarrito(); }
+function cambiarCantidad(i, delta){
+  carrito[i].cantidad += delta;
+  if(carrito[i].cantidad<=0) carrito.splice(i,1);
+  renderCarrito();
+}
+function totalCarrito(){ return carrito.reduce((s,c)=>s+c.cantidad*c.precio,0); }
+function renderCarrito(){
+  const total = totalCarrito();
+  $('cartList').innerHTML = carrito.length ? tabla(['Producto','Cant.','Importe',''], carrito.map((c,i)=>
+    '<tr><td>'+esc(c.nombre)+'<br><small style="color:var(--muted)">'+esc(variante(c))+'</small>'+(c.consignacion?' <span class="tag amber">Consignación</span>':'')+'</td>'+
+    '<td><button class="btn small" onclick="cambiarCantidad('+i+',-1)">−</button> '+c.cantidad+' <button class="btn small" onclick="cambiarCantidad('+i+',1)">+</button></td>'+
+    '<td>'+money(c.cantidad*c.precio)+'</td><td><button class="btn small" onclick="quitarCarrito('+i+')">Quitar</button></td></tr>').join(''))
+    : '<p class="empty">Agrega productos</p>';
+  $('cartTotal').textContent = money(total);
+  $('cartBarTotal').textContent = money(total);
+  $('cartBarItems').textContent = carrito.reduce((s,c)=>s+c.cantidad,0)+' productos';
+  actualizarCambio();
+}
+function actualizarCambio(){
+  const total = totalCarrito(), paga = Number($('payWith').value||0);
+  $('changeHint').textContent = paga>total ? 'Cambio: '+money(paga-total) : (paga>0 && paga<total ? 'Faltan '+money(total-paga) : '');
+}
+$('payWith').addEventListener('input', actualizarCambio);
+
+$('cobrarBtn').addEventListener('click', async ()=>{
+  if(!carrito.length){ toast('Agrega al menos un producto.', true); return; }
+  const total = totalCarrito();
+  const metodo = $('payMethod').value;
+  const pagaCon = Number($('payWith').value||0);
+  if(metodo==='efectivo' && pagaCon>0 && pagaCon<total){ toast('El pago no cubre el total.', true); return; }
+  const clienteNombre = $('ventaCliente').value.trim();
+  const clienteTelefono = normTelefono($('ventaTelefono').value);
+  const items = carrito.map(c=>({productoId:c.id, nombre:c.nombre, talla:c.talla, color:c.color, cantidad:c.cantidad,
+    precio:c.precio, consignacion:c.consignacion, precioConsignacion:c.precioConsignacion}));
+  const hoy = hoyDia();
+  $('cobrarBtn').disabled = true;
+  try{
+    let ventaGuardada = null;
+    await db.runTransaction(async tx=>{
+      const contadorRef = db.collection('contadores').doc('fisico');
+      const contadorSnap = await tx.get(contadorRef);
+      const siguiente = (contadorSnap.exists ? Number(contadorSnap.data().ultimo||0) : 0) + 1;
+      const folio = 'F-' + String(siguiente).padStart(4,'0');
+      // Verificar y descontar inventario
+      for(const item of items){
+        const col = item.consignacion ? 'inventario_consignacion' : 'inventario_fisico';
+        const ref = db.collection(col).doc(item.productoId);
+        const snap = await tx.get(ref);
+        const disp = snap.exists ? Number(snap.data().disponible||0) : 0;
+        if(disp < item.cantidad) throw new Error('Stock insuficiente de '+item.nombre+': quedan '+disp+'.');
+        tx.update(ref, { disponible: disp - item.cantidad, actualizadoEn: FV.serverTimestamp() });
+      }
+      const venta = { folio, negocio:'fisico', fechaDia:hoy, items, total, metodoPago:metodo,
+        pagaCon: pagaCon||null, cambio: pagaCon>total ? pagaCon-total : 0,
+        clienteNombre: clienteNombre||null, clienteTelefono: clienteTelefono||null,
+        estado:'pagada', mensaje:MENSAJE_TICKET,
+        creadoPor:usuario.uid, creadoPorNombre:usuario.nombre, creadoEn:FV.serverTimestamp() };
+      tx.set(db.collection('ventas_fisico').doc(folio), venta);
+      tx.set(contadorRef, { ultimo:siguiente, actualizadoEn:FV.serverTimestamp() }, {merge:true});
+      // Liquidaciones de consignación
+      let montoLiq = 0, numLiq = 0;
+      items.filter(i=>i.consignacion).forEach(item=>{
+        const totalCons = item.cantidad * item.precioConsignacion;
+        const totalVenta = item.cantidad * item.precio;
+        montoLiq += totalCons; numLiq++;
+        tx.set(db.collection('liquidaciones').doc(), {
+          productoId:item.productoId, nombre:item.nombre, talla:item.talla, color:item.color, cantidad:item.cantidad,
+          precioConsignacion:item.precioConsignacion, precioVenta:item.precio,
+          ganancia:item.precio - item.precioConsignacion,
+          totalConsignacion:totalCons, totalVenta, totalGanancia:totalVenta-totalCons,
+          estado:'pendiente', folioVenta:folio, fechaDia:hoy,
+          creadoPor:usuario.uid, creadoEn:FV.serverTimestamp() });
       });
+      const resumen = { negocio:'fisico', fechaDia:hoy, ventas:FV.increment(total), transacciones:FV.increment(1),
+        liquidacionesPendientes:FV.increment(numLiq), montoLiquidaciones:FV.increment(montoLiq),
+        actualizadoEn:FV.serverTimestamp() };
+      resumen[metodo] = FV.increment(total);
+      tx.set(db.collection('resumenes').doc('fisico_'+hoy), resumen, {merge:true});
+      ventaGuardada = Object.assign({}, venta, { creadoEn:null });
+    });
+    toast('Venta '+ventaGuardada.folio+' cobrada: '+money(total));
+    mostrarTicket(ventaGuardada, 'ticketPreviewWrap');
+    carrito = []; $('payWith').value=''; $('ventaCliente').value=''; $('ventaTelefono').value='';
+    renderCarrito(); cache.catalogoFisico = null; cargarCatalogoFisico(true);
+    $('ticketPreviewWrap').scrollIntoView({behavior:'smooth'});
+  }catch(e){ toast(mensajeError(e), true); }
+  finally{ $('cobrarBtn').disabled = false; }
+});
 
-      function parseCurrency(str) {
-        if (!str) return 0;
-        const cleanStr = str.toString().replace(/[^0-9.]/g, ''); 
-        return parseFloat(cleanStr) || 0;
+/* ============ Pedido online ============ */
+async function cargarCatalogoOnline(forzar){
+  if(cache.catalogoOnline && !forzar){ renderOrderProducts(); return; }
+  try{
+    const snap = await db.collection('inventario_online').limit(100).get();
+    cache.catalogoOnline = [];
+    snap.forEach(doc=>{ const d=doc.data(); if(d.activo!==false) cache.catalogoOnline.push(Object.assign({id:doc.id}, d)); });
+    renderOrderProducts();
+  }catch(e){ $('orderProduct').innerHTML = '<option value="">'+esc(mensajeError(e))+'</option>'; }
+}
+function renderOrderProducts(){
+  const sel = $('orderProduct');
+  if(!cache.catalogoOnline || !cache.catalogoOnline.length){
+    sel.innerHTML = '<option value="">Sin productos: da de alta en Inventario (online)</option>'; return;
+  }
+  sel.innerHTML = cache.catalogoOnline.map((p,i)=>
+    '<option value="'+i+'">'+esc(p.nombre)+' '+esc(variante(p))+' · '+money(p.precio)+' · disp. '+(p.disponible||0)+'</option>').join('');
+  sincronizarPrecioPedido();
+}
+function productoPedido(){
+  const i = $('orderProduct').value;
+  return (cache.catalogoOnline && i!=='') ? cache.catalogoOnline[Number(i)] : null;
+}
+function sincronizarPrecioPedido(){
+  const p = productoPedido();
+  if(p) $('orderPrice').value = Number(p.precio||0);
+  actualizarPedido();
+}
+function actualizarPedido(){
+  const qty = Math.max(1, Number($('orderQty').value||1));
+  const precio = Number($('orderPrice').value||0);
+  const anticipo = Number($('orderDeposit').value||0);
+  $('orderTotal').textContent = money(qty*precio);
+  $('orderBalance').textContent = money(Math.max(0, qty*precio-anticipo));
+}
+$('orderProduct').addEventListener('change', sincronizarPrecioPedido);
+['orderQty','orderPrice','orderDeposit'].forEach(id=>$(id).addEventListener('input', actualizarPedido));
+
+let buscarClienteTimer = null;
+$('clientSearch').addEventListener('input', ()=>{
+  clearTimeout(buscarClienteTimer);
+  buscarClienteTimer = setTimeout(buscarClientePedido, 350);
+});
+async function buscarClientePedido(){
+  const q = $('clientSearch').value.trim();
+  if(q.length<3){ $('clientResults').innerHTML=''; return; }
+  try{
+    const tel = normTelefono(q);
+    let hits = [];
+    if(tel.length>=7){
+      const doc = await db.collection('clientes_online').doc(tel).get();
+      if(doc.exists) hits.push(Object.assign({id:doc.id}, doc.data()));
+    }
+    if(!hits.length){
+      const snap = await db.collection('clientes_online').orderBy('nombre')
+        .startAt(q).endAt(q+'\uf8ff').limit(10).get();
+      snap.forEach(doc=>hits.push(Object.assign({id:doc.id}, doc.data())));
+    }
+    $('clientResults').innerHTML = hits.length ? hits.map(c=>
+      '<button class="clienthit" onclick="elegirCliente(\''+esc(c.nombre).replace(/'/g,"\\'")+'\',\''+esc(c.telefono||c.id)+'\')"><b>'+esc(c.nombre)+'</b> · '+esc(c.telefono||c.id)+
+      '<br><small style="color:var(--muted)">'+(c.pedidos||0)+' pedidos · saldo '+money(c.saldo)+'</small></button>').join('')
+      : '<p class="hint">No existe todavía: se da de alta al guardar el pedido.</p>';
+  }catch(e){ $('clientResults').innerHTML = '<p class="hint">'+esc(mensajeError(e))+'</p>'; }
+}
+function elegirCliente(nombre, telefono){
+  $('clientName').value = nombre; $('clientPhone').value = telefono;
+  $('clientResults').innerHTML = '';
+  toast('Cliente seleccionado: el pedido queda en su historial.');
+}
+
+$('guardarPedidoBtn').addEventListener('click', async ()=>{
+  const nombre = $('clientName').value.trim();
+  const telefono = normTelefono($('clientPhone').value);
+  const p = productoPedido();
+  const qty = Math.max(1, Number($('orderQty').value||1));
+  const precio = Number($('orderPrice').value||0);
+  const anticipo = Number($('orderDeposit').value||0);
+  if(!nombre){ toast('Falta el nombre del cliente.', true); return; }
+  if(telefono.length!==10){ toast('El teléfono debe ser de 10 dígitos.', true); return; }
+  if(!p){ toast('Primero da de alta un producto online en Inventario.', true); return; }
+  if(precio<=0){ toast('El precio debe ser mayor a cero.', true); return; }
+  if(anticipo > qty*precio){ toast('El anticipo no puede ser mayor al total.', true); return; }
+  const total = qty*precio, saldo = total-anticipo, hoy = hoyDia();
+  const item = { productoId:p.id, nombre:p.nombre, talla:p.talla||'', color:p.color||'', cantidad:qty, precio, consignacion:false, precioConsignacion:0 };
+  $('guardarPedidoBtn').disabled = true;
+  try{
+    let pedidoGuardado = null;
+    await db.runTransaction(async tx=>{
+      const invRef = db.collection('inventario_online').doc(p.id);
+      const invSnap = await tx.get(invRef);
+      const disp = invSnap.exists ? Number(invSnap.data().disponible||0) : 0;
+      const apartado = invSnap.exists ? Number(invSnap.data().apartado||0) : 0;
+      if(disp < qty) throw new Error('Stock insuficiente de '+p.nombre+': quedan '+disp+' disponibles.');
+      const contadorRef = db.collection('contadores').doc('online');
+      const contadorSnap = await tx.get(contadorRef);
+      const siguiente = (contadorSnap.exists ? Number(contadorSnap.data().ultimo||0) : 0) + 1;
+      const folio = 'V-' + String(siguiente).padStart(4,'0');
+      tx.update(invRef, { disponible:disp-qty, apartado:apartado+qty, actualizadoEn:FV.serverTimestamp() });
+      tx.set(contadorRef, { ultimo:siguiente, actualizadoEn:FV.serverTimestamp() }, {merge:true});
+      const pedido = { folio, negocio:'online', fechaDia:hoy, clienteTelefono:telefono, clienteNombre:nombre,
+        origen:$('orderOrigin').value, entrega:$('orderDelivery').value, fechaEntrega:$('orderDate').value||null,
+        notas:$('orderNotes').value.trim()||null, items:[item], total, anticipo, saldo,
+        estado:$('orderStatus').value, mensaje:MENSAJE_TICKET,
+        creadoPor:usuario.uid, creadoPorNombre:usuario.nombre, creadoEn:FV.serverTimestamp() };
+      tx.set(db.collection('pedidos_online').doc(folio), pedido);
+      tx.set(db.collection('clientes_online').doc(telefono), {
+        nombre, telefono, pedidos:FV.increment(1), totalComprado:FV.increment(total),
+        saldo:FV.increment(saldo), ultimaCompra:hoy, actualizadoEn:FV.serverTimestamp()
+      }, {merge:true});
+      tx.set(db.collection('resumenes').doc('online_'+hoy), {
+        negocio:'online', fechaDia:hoy, ventas:FV.increment(total), transacciones:FV.increment(1),
+        anticipos:FV.increment(anticipo), saldosCobrados:FV.increment(0), actualizadoEn:FV.serverTimestamp()
+      }, {merge:true});
+      pedidoGuardado = Object.assign({}, pedido, { creadoEn:null });
+    });
+    toast('Pedido '+pedidoGuardado.folio+' guardado para '+nombre);
+    const texto = 'Hola '+nombre+', tu pedido '+pedidoGuardado.folio+' en Vir~Us Urban: '+item.nombre+' x'+qty+
+      '. Total '+money(total)+', anticipo '+money(anticipo)+', saldo '+money(saldo)+'. ¡Gracias!';
+    $('pedidoGuardado').innerHTML =
+      '<div class="row"><a class="btn primary grow" style="text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/52'+telefono+'?text='+encodeURIComponent(texto)+'">Compartir por WhatsApp</a>'+
+      '<button class="btn grow" onclick="verTicketPedido()">Ver comprobante</button></div><div id="pedidoTicketWrap" style="margin-top:12px"></div>';
+    window._ultimoPedido = pedidoGuardado;
+    cache.catalogoOnline = null;
+  }catch(e){ toast(mensajeError(e), true); }
+  finally{ $('guardarPedidoBtn').disabled = false; }
+});
+function verTicketPedido(){
+  if(window._ultimoPedido) mostrarTicket(window._ultimoPedido, 'pedidoTicketWrap');
+}
+
+/* ============ Clientes online ============ */
+async function cargarClientes(){
+  $('clientsList').innerHTML = '<p class="empty">Cargando…</p>';
+  try{
+    const snap = await db.collection('clientes_online').orderBy('actualizadoEn','desc').limit(20).get();
+    renderClientes(snap);
+  }catch(e){ $('clientsList').innerHTML = '<p class="empty">'+esc(mensajeError(e))+'</p>'; }
+}
+function renderClientes(snap){
+  const rows = [];
+  snap.forEach(doc=>{ const c=doc.data();
+    rows.push('<tr><td><b>'+esc(c.nombre)+'</b></td><td>'+esc(c.telefono||doc.id)+'</td><td>'+(c.pedidos||0)+'</td><td>'+money(c.totalComprado)+'</td>'+
+      '<td>'+(Number(c.saldo||0)>0?'<span class="tag amber">'+money(c.saldo)+'</span>':'$0')+'</td>'+
+      '<td><button class="btn small" onclick="historialCliente(\''+esc(c.telefono||doc.id)+'\',\''+esc(c.nombre).replace(/'/g,"\\'")+'\')">Historial</button></td></tr>');
+  });
+  $('clientsList').innerHTML = rows.length ? tabla(['Cliente','Teléfono','Pedidos','Total comprado','Saldo',''], rows.join(''))
+    : '<p class="empty">Todavía no hay clientes. Se crean al guardar el primer pedido.</p>';
+}
+$('clientsSearchBtn').addEventListener('click', async ()=>{
+  const q = $('clientsFilter').value.trim();
+  if(!q){ cargarClientes(); return; }
+  try{
+    const tel = normTelefono(q);
+    if(tel.length>=7){
+      const doc = await db.collection('clientes_online').doc(tel).get();
+      if(doc.exists){ renderClientes({forEach:fn=>fn(doc)}); return; }
+    }
+    const snap = await db.collection('clientes_online').orderBy('nombre').startAt(q).endAt(q+'\uf8ff').limit(20).get();
+    renderClientes(snap);
+  }catch(e){ toast(mensajeError(e), true); }
+});
+async function historialCliente(telefono, nombre){
+  $('clientDetail').innerHTML = '<p class="empty">Cargando historial de '+esc(nombre)+'…</p>';
+  try{
+    const snap = await db.collection('pedidos_online').where('clienteTelefono','==',telefono).limit(20).get();
+    const rows = [];
+    snap.forEach(doc=>{ const p=doc.data();
+      rows.push('<tr><td><b>'+esc(p.folio)+'</b></td><td>'+esc(p.fechaDia)+'</td><td>'+money(p.total)+'</td><td>'+money(p.saldo)+'</td><td>'+tagEstado(p.estado)+'</td></tr>');
+    });
+    $('clientDetail').innerHTML = '<div style="height:12px"></div><div class="label">Historial de '+esc(nombre)+' · '+esc(telefono)+'</div>'+
+      (rows.length ? tabla(['Folio','Fecha','Total','Saldo','Estado'], rows.join('')) : '<p class="empty">Sin pedidos registrados</p>')+
+      '<a class="btn small" target="_blank" rel="noopener" href="https://wa.me/52'+telefono+'">Abrir WhatsApp</a>';
+  }catch(e){ $('clientDetail').innerHTML = '<p class="empty">'+esc(mensajeError(e))+'</p>'; }
+}
+
+/* ============ Inventario ============ */
+const INV_COL = { online:'inventario_online', fisico:'inventario_fisico', consignacion:'inventario_consignacion' };
+const PROD_COL = { online:'productos_online', fisico:'productos_fisico', consignacion:'productos_fisico' };
+document.querySelectorAll('.invtab').forEach(b=>b.addEventListener('click', ()=>{
+  invActual = b.dataset.inv;
+  document.querySelectorAll('.invtab').forEach(x=>x.classList.toggle('primary', x===b));
+  cargarInventario(invActual);
+}));
+async function cargarInventario(tipo, forzar){
+  if(cache.inventario[tipo] && !forzar){ renderInventario(tipo); return; }
+  $('invList').innerHTML = '<p class="empty">Cargando…</p>';
+  try{
+    const snap = await db.collection(INV_COL[tipo]).limit(100).get();
+    const items = [];
+    snap.forEach(doc=>items.push(Object.assign({id:doc.id}, doc.data())));
+    cache.inventario[tipo] = items;
+    renderInventario(tipo);
+  }catch(e){ $('invList').innerHTML = '<p class="empty">'+esc(mensajeError(e))+'</p>'; }
+}
+function renderInventario(tipo){
+  const items = cache.inventario[tipo] || [];
+  if(!items.length){
+    $('invList').innerHTML = '<p class="empty">Sin productos en esta ubicación. Da de alta el primero abajo.</p>';
+  } else {
+    const esCons = tipo==='consignacion';
+    $('invList').innerHTML = tabla(
+      esCons ? ['Producto','Disponible','Consignación','Venta tienda','Ganancia','Estado']
+             : ['Producto','Disponible','Apartado','Precio','Estado'],
+      items.map(p=>{
+        const bajo = Number(p.disponible||0) <= Number(p.stockMinimo==null?3:p.stockMinimo);
+        const estado = bajo ? '<span class="tag red">Stock bajo</span>' : '<span class="tag green">OK</span>';
+        const base = '<tr><td><b>'+esc(p.nombre)+'</b><br><small style="color:var(--muted)">'+esc(variante(p))+'</small></td><td>'+(p.disponible||0)+'</td>';
+        return esCons
+          ? base+'<td>'+money(p.precioConsignacion)+'</td><td>'+money(p.precio)+'</td><td>'+money(Number(p.precio||0)-Number(p.precioConsignacion||0))+'</td><td>'+estado+'</td></tr>'
+          : base+'<td>'+(p.apartado||0)+'</td><td>'+money(p.precio)+'</td><td>'+estado+'</td></tr>';
+      }).join(''));
+  }
+  $('movProducto').innerHTML = items.length
+    ? items.map((p,i)=>'<option value="'+i+'">'+esc(p.nombre)+' '+esc(variante(p))+' · disp. '+(p.disponible||0)+'</option>').join('')
+    : '<option value="">Sin productos en esta pestaña</option>';
+}
+function togglePrecioCons(){
+  const esCons = $('newProdNegocio').value==='consignacion';
+  $('precioConsWrap').classList.toggle('hidden', !esCons);
+  actualizarGanancia();
+}
+function actualizarGanancia(){
+  const venta = Number($('newProdPrecio').value||0), cons = Number($('newProdPrecioCons').value||0);
+  $('gananciaHint').textContent = (venta&&cons) ? 'Ganancia de tu hermano por pieza: '+money(venta-cons) : '';
+}
+$('newProdNegocio').addEventListener('change', togglePrecioCons);
+$('newProdPrecio').addEventListener('input', actualizarGanancia);
+$('newProdPrecioCons').addEventListener('input', actualizarGanancia);
+
+$('altaProductoBtn').addEventListener('click', async ()=>{
+  const negocio = $('newProdNegocio').value;
+  const nombre = $('newProdNombre').value.trim();
+  const precio = Number($('newProdPrecio').value||0);
+  const precioCons = Number($('newProdPrecioCons').value||0);
+  const stock = Math.max(0, Number($('newProdStock').value||0));
+  if(!nombre){ toast('Falta el nombre del producto.', true); return; }
+  if(precio<=0){ toast('El precio de venta debe ser mayor a cero.', true); return; }
+  if(negocio==='consignacion' && precioCons<=0){ toast('Falta el precio de consignación.', true); return; }
+  if(negocio==='consignacion' && precioCons>=precio){ toast('El precio de venta debe ser mayor al de consignación para que tu hermano gane.', true); return; }
+  const datos = { nombre, categoria:$('newProdCategoria').value.trim()||null,
+    talla:$('newProdTalla').value.trim()||'', color:$('newProdColor').value.trim()||'',
+    precio, precioConsignacion: negocio==='consignacion'?precioCons:0,
+    consignacion: negocio==='consignacion', activo:true,
+    stockMinimo: Math.max(0, Number($('newProdMinimo').value||3)) };
+  $('altaProductoBtn').disabled = true;
+  try{
+    const prodRef = db.collection(PROD_COL[negocio]).doc();
+    const batch = db.batch();
+    batch.set(prodRef, Object.assign({}, datos, { negocio, creadoPor:usuario.uid, creadoEn:FV.serverTimestamp() }));
+    batch.set(db.collection(INV_COL[negocio]).doc(prodRef.id), Object.assign({}, datos, {
+      productoId:prodRef.id, disponible:stock, apartado:0, actualizadoEn:FV.serverTimestamp() }));
+    await batch.commit();
+    toast('Producto dado de alta: '+nombre);
+    ['newProdNombre','newProdCategoria','newProdTalla','newProdColor','newProdPrecio','newProdPrecioCons'].forEach(id=>$(id).value='');
+    $('newProdStock').value = 0;
+    cache.inventario[negocio] = null; cache.catalogoFisico = null; cache.catalogoOnline = null; cache.consignacion = null;
+    if(invActual===negocio) cargarInventario(negocio, true);
+  }catch(e){ toast(mensajeError(e), true); }
+  finally{ $('altaProductoBtn').disabled = false; }
+});
+
+$('movBtn').addEventListener('click', async ()=>{
+  const items = cache.inventario[invActual] || [];
+  const idx = $('movProducto').value;
+  if(idx==='' || !items[Number(idx)]){ toast('Elige un producto de la pestaña actual.', true); return; }
+  const p = items[Number(idx)];
+  const tipo = $('movTipo').value;
+  let cantidad = Number($('movCantidad').value||0);
+  if(!cantidad){ toast('Escribe una cantidad distinta de cero.', true); return; }
+  if(tipo==='entrada') cantidad = Math.abs(cantidad);
+  if(tipo==='merma') cantidad = -Math.abs(cantidad);
+  $('movBtn').disabled = true;
+  try{
+    const ref = db.collection(INV_COL[invActual]).doc(p.id);
+    await db.runTransaction(async tx=>{
+      const snap = await tx.get(ref);
+      const disp = snap.exists ? Number(snap.data().disponible||0) : 0;
+      if(disp + cantidad < 0) throw new Error('No puedes restar más de lo que hay: disponibles '+disp+'.');
+      tx.update(ref, { disponible:disp+cantidad, actualizadoEn:FV.serverTimestamp(),
+        ultimoMovimiento:{ tipo, cantidad, motivo:$('movMotivo').value.trim()||null, por:usuario.nombre, fechaDia:hoyDia() } });
+    });
+    toast('Movimiento registrado en '+p.nombre);
+    cache.inventario[invActual] = null; cache.catalogoFisico = null; cache.catalogoOnline = null; cache.consignacion = null;
+    cargarInventario(invActual, true);
+  }catch(e){ toast(mensajeError(e), true); }
+  finally{ $('movBtn').disabled = false; }
+});
+
+/* ============ Consignación y liquidaciones ============ */
+async function cargarConsignacion(forzar){
+  try{
+    const [stockSnap, liqSnap, pagSnap] = await Promise.all([
+      db.collection('inventario_consignacion').limit(100).get(),
+      db.collection('liquidaciones').where('estado','==','pendiente').limit(20).get(),
+      db.collection('liquidaciones').where('estado','==','pagado').limit(20).get()
+    ]);
+    const stock = []; stockSnap.forEach(doc=>stock.push(Object.assign({id:doc.id}, doc.data())));
+    let piezas = 0, valorCons = 0;
+    stock.forEach(p=>{ piezas += Number(p.disponible||0); valorCons += Number(p.disponible||0)*Number(p.precioConsignacion||0); });
+    const pendientes = []; let montoPend = 0;
+    liqSnap.forEach(doc=>{ const d=doc.data(); pendientes.push(Object.assign({id:doc.id}, d)); montoPend += Number(d.totalConsignacion||0); });
+    let montoPag = 0; pagSnap.forEach(doc=>{ montoPag += Number(doc.data().totalConsignacion||0); });
+    $('consCards').innerHTML =
+      '<div class="card"><div class="label">Por liquidar</div><div class="big">'+money(montoPend)+'</div><div class="note">'+pendientes.length+' liquidaciones pendientes</div></div>'+
+      '<div class="card"><div class="label">Liquidado (últimas 20)</div><div class="big">'+money(montoPag)+'</div><div class="note">'+pagSnap.size+' pagos registrados</div></div>'+
+      '<div class="card"><div class="label">En tienda sin vender</div><div class="big">'+piezas+' piezas</div><div class="note">Valor consignación '+money(valorCons)+'</div></div>';
+    $('consStock').innerHTML = stock.length ? tabla(['Producto','Disponible','Consignación','Venta tienda','Ganancia'],
+      stock.map(p=>'<tr><td><b>'+esc(p.nombre)+'</b><br><small style="color:var(--muted)">'+esc(variante(p))+'</small></td><td>'+(p.disponible||0)+'</td><td>'+money(p.precioConsignacion)+'</td><td>'+money(p.precio)+'</td><td>'+money(Number(p.precio||0)-Number(p.precioConsignacion||0))+'</td></tr>').join(''))
+      : '<p class="empty">Sin producto en consignación. Da de alta en Inventario → Consignación en tienda.</p>';
+    $('liqList').innerHTML = pendientes.length ? tabla(['Producto','Venta','Consignación','Venta tienda','Ganancia','Estado',''],
+      pendientes.map(l=>'<tr><td><b>'+esc(l.nombre)+'</b> x'+l.cantidad+'<br><small style="color:var(--muted)">'+esc(variante(l))+'</small></td><td>'+esc(l.folioVenta||'')+'<br><small style="color:var(--muted)">'+esc(l.fechaDia||'')+'</small></td>'+
+        '<td>'+money(l.totalConsignacion)+'</td><td>'+money(l.totalVenta)+'</td><td>'+money(l.totalGanancia)+'</td><td>'+tagEstado(l.estado)+'</td>'+
+        '<td>'+(usuario.rol==='admin' ? '<button class="btn small" onclick="marcarLiquidada(\''+l.id+'\')">Marcar pagada</button>' : '')+'</td></tr>').join(''))
+      : '<p class="empty">Nada pendiente de liquidar</p>';
+  }catch(e){ $('liqList').innerHTML = '<p class="empty">'+esc(mensajeError(e))+'</p>'; }
+}
+async function marcarLiquidada(id){
+  const metodo = prompt('¿Cómo te pagó? (efectivo, transferencia…)', 'efectivo');
+  if(metodo===null) return;
+  try{
+    await db.collection('liquidaciones').doc(id).update({
+      estado:'pagado', fechaPago:hoyDia(), metodoPago:metodo||'efectivo',
+      pagadoPor:usuario.nombre, actualizadoEn:FV.serverTimestamp() });
+    toast('Liquidación marcada como pagada.');
+    cargarConsignacion(true);
+  }catch(e){ toast(mensajeError(e), true); }
+}
+
+/* ============ Historial ============ */
+window._histDocs = {};
+async function cargarHistorialDia(fecha){
+  $('histList').innerHTML = '<p class="empty">Cargando…</p>';
+  try{
+    const consultas = [];
+    if(puedeVer('fisico')) consultas.push(db.collection('ventas_fisico').where('fechaDia','==',fecha).limit(20).get());
+    if(puedeVer('online')) consultas.push(db.collection('pedidos_online').where('fechaDia','==',fecha).limit(20).get());
+    const snaps = await Promise.all(consultas);
+    const docs = [];
+    snaps.forEach(snap=>snap.forEach(doc=>docs.push(Object.assign({id:doc.id}, doc.data()))));
+    renderHistorial(docs, 'Mostrando solo el día '+fecha+' · máximo 20 por negocio');
+  }catch(e){ $('histList').innerHTML = '<p class="empty">'+esc(mensajeError(e))+'</p>'; }
+}
+function renderHistorial(docs, nota){
+  window._histDocs = {};
+  docs.sort((a,b)=>String(b.folio).localeCompare(String(a.folio)));
+  $('histList').dataset.cargado = '1';
+  $('histList').innerHTML = docs.length ? tabla(['Folio','Negocio','Cliente','Total','Saldo','Estado',''],
+    docs.map(d=>{
+      window._histDocs[d.folio] = d;
+      const acciones = '<button class="btn small" onclick="verTicketHistorial(\''+esc(d.folio)+'\')">Ver ticket</button>' +
+        (d.negocio==='online' ? ' <button class="btn small" onclick="registrarAbono(\''+esc(d.folio)+'\')">Abono</button>' : '');
+      const estado = d.negocio==='online'
+        ? '<select style="min-height:44px;padding:6px" onchange="cambiarEstadoPedido(\''+esc(d.folio)+'\',this.value)">'+
+          Object.keys(ESTADOS).filter(e=>['nuevo','en_diseno','produccion','listo','entregado','cancelado'].includes(e))
+            .map(e=>'<option value="'+e+'"'+(d.estado===e?' selected':'')+'>'+ESTADOS[e]+'</option>').join('')+'</select>'
+        : tagEstado(d.estado);
+      return '<tr><td><b>'+esc(d.folio)+'</b><br><small style="color:var(--muted)">'+esc(d.fechaDia||'')+'</small></td>'+
+        '<td>'+(d.negocio==='online'?'Online':'Física')+'</td><td>'+esc(d.clienteNombre||'Mostrador')+'</td>'+
+        '<td>'+money(d.total)+'</td><td>'+(d.negocio==='online'?money(d.saldo):'—')+'</td><td>'+estado+'</td><td>'+acciones+'</td></tr>';
+    }).join(''))
+    : '<p class="empty">Sin movimientos en esa búsqueda</p>';
+  $('histNote').textContent = nota;
+}
+function verTicketHistorial(folio){
+  const d = window._histDocs[folio];
+  if(d){ mostrarTicket(d, 'histTicketWrap'); $('histTicketWrap').scrollIntoView({behavior:'smooth'}); }
+}
+$('histTodayBtn').addEventListener('click', ()=>{ $('histDate').value = hoyDia(); $('histSearch').value=''; cargarHistorialDia(hoyDia()); });
+$('histDate').addEventListener('change', ()=>{ if($('histDate').value) cargarHistorialDia($('histDate').value); });
+$('histSearchBtn').addEventListener('click', async ()=>{
+  const q = $('histSearch').value.trim();
+  if(!q){ cargarHistorialDia($('histDate').value || hoyDia()); return; }
+  $('histList').innerHTML = '<p class="empty">Buscando…</p>';
+  try{
+    const docs = [];
+    const folio = q.toUpperCase();
+    if(/^F-\d+$/.test(folio) && puedeVer('fisico')){
+      const doc = await db.collection('ventas_fisico').doc(folio).get();
+      if(doc.exists) docs.push(Object.assign({id:doc.id}, doc.data()));
+    } else if(/^V-\d+$/.test(folio) && puedeVer('online')){
+      const doc = await db.collection('pedidos_online').doc(folio).get();
+      if(doc.exists) docs.push(Object.assign({id:doc.id}, doc.data()));
+    } else {
+      const tel = normTelefono(q);
+      if(tel.length>=7){
+        const consultas = [];
+        if(puedeVer('online')) consultas.push(db.collection('pedidos_online').where('clienteTelefono','==',tel).limit(20).get());
+        if(puedeVer('fisico')) consultas.push(db.collection('ventas_fisico').where('clienteTelefono','==',tel).limit(20).get());
+        const snaps = await Promise.all(consultas);
+        snaps.forEach(snap=>snap.forEach(doc=>docs.push(Object.assign({id:doc.id}, doc.data()))));
       }
-
-      function createRow() {
-        const tr = document.createElement("tr");
-        // 1. CANTIDAD POR DEFECTO EN 1 (value="1")
-        tr.innerHTML = `
-          <td>
-            <input type="text" class="product-input" placeholder="Producto">
-          </td>
-          <td>
-            <input type="number" class="quantity-input" min="0" step="1" value="1">
-          </td>
-          <td>
-            <input type="text" class="price-input" inputmode="decimal" placeholder="$0.00">
-          </td>
-        `;
-        tbody.appendChild(tr);
-        attachRowListeners(tr);
-        updateTotals(); // Actualizar para que tome el "1" en cuenta (aunque precio sea 0)
+    }
+    renderHistorial(docs, 'Resultado de búsqueda específica: solo se consultó lo que coincide.');
+  }catch(e){ $('histList').innerHTML = '<p class="empty">'+esc(mensajeError(e))+'</p>'; }
+});
+async function cambiarEstadoPedido(folio, nuevoEstado){
+  try{
+    await db.runTransaction(async tx=>{
+      const ref = db.collection('pedidos_online').doc(folio);
+      const snap = await tx.get(ref);
+      if(!snap.exists) throw new Error('Ese pedido ya no existe.');
+      const p = snap.data(), anterior = p.estado;
+      if(anterior===nuevoEstado) return;
+      const activo = e=>!['entregado','cancelado'].includes(e);
+      // Inventario apartado: se libera al cancelar, se descuenta definitivo al entregar
+      for(const item of (p.items||[])){
+        const invRef = db.collection('inventario_online').doc(item.productoId);
+        const invSnap = await tx.get(invRef);
+        if(!invSnap.exists) continue;
+        const disp = Number(invSnap.data().disponible||0), ap = Number(invSnap.data().apartado||0);
+        if(activo(anterior) && nuevoEstado==='cancelado')
+          tx.update(invRef, { disponible:disp+item.cantidad, apartado:Math.max(0,ap-item.cantidad), actualizadoEn:FV.serverTimestamp() });
+        else if(activo(anterior) && nuevoEstado==='entregado')
+          tx.update(invRef, { apartado:Math.max(0,ap-item.cantidad), actualizadoEn:FV.serverTimestamp() });
+        else if(!activo(anterior) && activo(nuevoEstado)){
+          if(disp < item.cantidad) throw new Error('Sin stock para reactivar el pedido: '+item.nombre);
+          tx.update(invRef, { disponible:disp-item.cantidad, apartado:ap+item.cantidad, actualizadoEn:FV.serverTimestamp() });
+        }
       }
-
-      function attachRowListeners(row) {
-        const qtyInput = row.querySelector(".quantity-input");
-        const priceInput = row.querySelector(".price-input");
-
-        // Eventos de formato de precio
-        priceInput.addEventListener("focus", (e) => {
-            const val = parseCurrency(e.target.value);
-            if (val !== 0 || e.target.value !== "") {
-                e.target.value = val; 
-            } else {
-                e.target.value = "";
-            }
-        });
-
-        priceInput.addEventListener("blur", (e) => {
-            const val = parseCurrency(e.target.value);
-            if (val !== 0) {
-                e.target.value = moneyFormatter.format(val);
-            } else {
-                e.target.value = ""; 
-            }
-            updateTotals();
-        });
-
-        [qtyInput, priceInput].forEach((input) => {
-          input.addEventListener("input", updateTotals);
-        });
+      if(anterior!=='cancelado' && nuevoEstado==='cancelado' && Number(p.saldo||0)>0 && p.clienteTelefono){
+        tx.set(db.collection('clientes_online').doc(p.clienteTelefono),
+          { saldo:FV.increment(-Number(p.saldo||0)), actualizadoEn:FV.serverTimestamp() }, {merge:true});
       }
+      tx.update(ref, { estado:nuevoEstado, actualizadoEn:FV.serverTimestamp() });
+    });
+    toast('Pedido '+folio+': '+ESTADOS[nuevoEstado]);
+    cache.catalogoOnline = null;
+    cargarHistorialDia($('histDate').value || hoyDia());
+  }catch(e){ toast(mensajeError(e), true); cargarHistorialDia($('histDate').value || hoyDia()); }
+}
+async function registrarAbono(folio){
+  const montoTxt = prompt('Monto del abono para '+folio+':');
+  if(montoTxt===null) return;
+  const monto = Number(montoTxt);
+  if(!monto || monto<=0){ toast('Escribe un monto válido.', true); return; }
+  const hoy = hoyDia();
+  try{
+    await db.runTransaction(async tx=>{
+      const ref = db.collection('pedidos_online').doc(folio);
+      const snap = await tx.get(ref);
+      if(!snap.exists) throw new Error('Ese pedido ya no existe.');
+      const p = snap.data();
+      if(monto > Number(p.saldo||0)) throw new Error('El abono es mayor al saldo ('+money(p.saldo)+').');
+      tx.update(ref, { anticipo:Number(p.anticipo||0)+monto, saldo:Number(p.saldo||0)-monto, actualizadoEn:FV.serverTimestamp() });
+      if(p.clienteTelefono) tx.set(db.collection('clientes_online').doc(p.clienteTelefono),
+        { saldo:FV.increment(-monto), actualizadoEn:FV.serverTimestamp() }, {merge:true});
+      tx.set(db.collection('resumenes').doc('online_'+hoy),
+        { negocio:'online', fechaDia:hoy, saldosCobrados:FV.increment(monto), actualizadoEn:FV.serverTimestamp() }, {merge:true});
+    });
+    toast('Abono registrado en '+folio+': '+money(monto));
+    cargarHistorialDia($('histDate').value || hoyDia());
+  }catch(e){ toast(mensajeError(e), true); }
+}
 
-      function updateTotals() {
-        let grandTotal = 0;
+/* ============ Corte ocasional ============ */
+const CAMPOS_CORTE = ['ventas','transacciones','efectivo','tarjeta','transferencia','mixto','anticipos','saldosCobrados'];
+window._corteDatos = {};
+async function datosCorte(negocio){
+  const snap = await db.collection('resumenes')
+    .where(firebase.firestore.FieldPath.documentId(), '>=', negocio+'_')
+    .where(firebase.firestore.FieldPath.documentId(), '<', negocio+'_\uf8ff')
+    .limit(100).get();
+  const totales = {}; CAMPOS_CORTE.forEach(c=>totales[c]=0);
+  const docs = [];
+  snap.forEach(doc=>{
+    const d = doc.data(); docs.push({id:doc.id, data:d});
+    CAMPOS_CORTE.forEach(c=>{ totales[c] += Number(d[c]||0) - Number(d[c+'Cortado']||0); });
+  });
+  return { totales, docs };
+}
+async function cargarCortes(forzar){
+  $('corteCards').innerHTML = '<div class="card"><p class="empty">Cargando…</p></div>';
+  try{
+    const negocios = ['fisico','online'].filter(puedeVer);
+    const cards = [];
+    for(const negocio of negocios){
+      const { totales, docs } = await datosCorte(negocio);
+      window._corteDatos[negocio] = { totales, docs };
+      const detalle = negocio==='fisico'
+        ? 'Efectivo '+money(totales.efectivo)+' · Tarjeta '+money(totales.tarjeta)+'<br>Transferencia '+money(totales.transferencia)+' · Mixto '+money(totales.mixto)
+        : 'Anticipos '+money(totales.anticipos)+' · Saldos cobrados '+money(totales.saldosCobrados);
+      cards.push('<div class="card"><div class="label">'+(negocio==='fisico'?'Tienda física':'Online')+' · desde el último corte</div>'+
+        '<div class="big">'+money(totales.ventas)+'</div><div class="note">'+totales.transacciones+' movimientos<br>'+detalle+'</div>'+
+        '<div style="height:10px"></div><button class="btn primary" onclick="generarCorte(\''+negocio+'\')">Hacer corte '+(negocio==='fisico'?'físico':'online')+'</button></div>');
+    }
+    $('corteCards').innerHTML = cards.join('');
+    const consultas = negocios.map(n=>db.collection(n==='fisico'?'cortes_fisico':'cortes_online').orderBy('creadoEn','desc').limit(10).get());
+    const snaps = await Promise.all(consultas);
+    const cortes = [];
+    snaps.forEach(snap=>snap.forEach(doc=>cortes.push(Object.assign({id:doc.id}, doc.data()))));
+    cortes.sort((a,b)=>((b.creadoEn&&b.creadoEn.seconds)||0)-((a.creadoEn&&a.creadoEn.seconds)||0));
+    $('corteList').innerHTML = cortes.length ? tabla(['Negocio','Hasta','Total','Movimientos','Hecho por'],
+      cortes.slice(0,20).map(c=>'<tr><td>'+(c.negocio==='fisico'?'Física':'Online')+'</td><td>'+esc(c.hasta||'')+'</td><td>'+money(c.ventas)+'</td><td>'+(c.transacciones||0)+'</td><td>'+esc(c.creadoPorNombre||'')+'</td></tr>').join(''))
+      : '<p class="empty">Todavía no hay cortes. Se hacen cuando ustedes quieran, sin fecha fija.</p>';
+  }catch(e){ $('corteCards').innerHTML = '<div class="card"><p class="empty">'+esc(mensajeError(e))+'</p></div>'; }
+}
+async function generarCorte(negocio){
+  const datos = window._corteDatos[negocio];
+  if(!datos){ toast('Primero actualiza el corte.', true); return; }
+  if(!confirm('¿Generar el corte '+(negocio==='fisico'?'físico':'online')+' por '+money(datos.totales.ventas)+'? El siguiente empieza desde cero.')) return;
+  try{
+    const batch = db.batch();
+    const corte = Object.assign({}, datos.totales, { negocio, hasta:hoyDia(),
+      creadoPor:usuario.uid, creadoPorNombre:usuario.nombre, creadoEn:FV.serverTimestamp() });
+    batch.set(db.collection(negocio==='fisico'?'cortes_fisico':'cortes_online').doc(), corte);
+    datos.docs.forEach(({id, data})=>{
+      const upd = {};
+      CAMPOS_CORTE.forEach(c=>{ upd[c+'Cortado'] = Number(data[c]||0); });
+      batch.update(db.collection('resumenes').doc(id), upd);
+    });
+    await batch.commit();
+    toast('Corte generado. El siguiente empieza desde cero.');
+    cargarCortes(true);
+  }catch(e){ toast(mensajeError(e), true); }
+}
 
-        tbody.querySelectorAll("tr").forEach((row) => {
-          // Leer valor, si está vacío asumir 0
-          const qtyVal = row.querySelector(".quantity-input").value;
-          const qty = parseFloat(qtyVal) || 0;
-          
-          const priceStr = row.querySelector(".price-input").value;
-          const price = parseCurrency(priceStr);
-          
-          grandTotal += (qty * price);
-        });
-
-        grandTotalEl.textContent = moneyFormatter.format(grandTotal);
-      }
-
-      createRow();
-      addRowBtn.addEventListener("click", createRow);
-    })();
-  </script>
+/* ============ Inicio de la página ============ */
+$('histDate').value = hoyDia();
+renderCarrito();
+actualizarPedido();
+</script>
 </body>
 </html>
