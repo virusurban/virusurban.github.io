@@ -76,14 +76,10 @@
     .grid{grid-template-columns:1fr 1fr;gap:10px}
     .card .big{font-size:23px}
     .row>.grow{flex:1 1 140px}
-    #cartBar{position:sticky;bottom:12px;z-index:10;background:#111;color:#fff;border-radius:16px;padding:10px 12px 10px 16px;display:flex;gap:10px;align-items:center;margin-top:14px;box-shadow:0 8px 24px rgba(0,0,0,.22)}
-    #cartBar .btn{background:#fff;color:#111;border-color:#fff}
     .ticket{padding:16px 12px}
     #aviso{margin:10px 12px 0}
   }
   @media(max-width:430px){.grid{grid-template-columns:1fr 1fr}.card .label{font-size:11px}.brand{font-size:24px}}
-  #cartBar{display:none}
-  @media(max-width:820px){#cartBar{display:flex}}
   table{width:100%;border-collapse:collapse;font-size:15px}
   th,td{text-align:left;padding:11px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
   th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.5px}
@@ -163,6 +159,30 @@
   .spinner{display:inline-block;width:17px;height:17px;border:2.5px solid rgba(128,128,128,.35);border-top-color:currentColor;border-radius:50%;animation:spin .7s linear infinite;vertical-align:-3px;margin-right:9px}
   @keyframes spin{to{transform:rotate(360deg)}}
   .btn.loading{opacity:.75;pointer-events:none}
+  /* Tarjetas de lista (usuarios, clientes, historial, cortes): legibles en celular */
+  .itemcard{border:1px solid var(--line);border-radius:14px;padding:15px;margin-top:12px;background:#fff}
+  .itemcard .ic-head{display:flex;gap:10px;align-items:flex-start}
+  .itemcard .ic-title{font-weight:800;font-size:17px;overflow-wrap:anywhere;flex:1;min-width:0}
+  .itemcard .ic-sub{color:var(--muted);font-size:14px;margin-top:3px;overflow-wrap:anywhere;line-height:1.5}
+  .itemcard .ic-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+  .itemcard .ic-row select{flex:1 1 160px;width:auto}
+  .itemcard .ic-row .btn{flex:0 0 auto;white-space:nowrap}
+  .itemcard .ic-meta{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:14px;color:var(--muted)}
+  .itemcard .ic-meta b{color:var(--text)}
+  /* Barra única de cobro, fija abajo en venta física */
+  #cartBar{position:sticky;bottom:12px;z-index:20;background:#111;color:#fff;border-radius:16px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;margin-top:14px;box-shadow:0 8px 24px rgba(0,0,0,.22)}
+  #cartBar .btn{background:#fff;color:#111;border-color:#fff;font-weight:800;min-width:128px;white-space:nowrap}
+  #cartBar .btn:disabled{background:#5f6368;color:#e8eaed;border-color:#5f6368;cursor:not-allowed;opacity:1}
+  #cobrarAviso{display:none;margin-top:10px;background:#fef7e0;color:#7a4d00;border:1px solid #f5cf8a;border-radius:12px;padding:11px 14px;font-weight:700;font-size:14px}
+  #cobrarAviso.show{display:block}
+  /* Modal de ticket tras cobrar */
+  #ticketModalOverlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:60;display:none;overflow-y:auto;padding:18px 12px calc(18px + env(safe-area-inset-bottom))}
+  #ticketModalOverlay.open{display:block;animation:avisoIn .2s ease}
+  #ticketModal{max-width:430px;margin:0 auto}
+  #ticketModal .modal-head{background:#e6f4ea;color:#0d652d;border-radius:14px;padding:14px 16px;font-weight:800;font-size:17px;text-align:center;margin-bottom:12px}
+  #ticketModal .modal-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  #ticketModal .modal-actions .btn{min-height:52px;font-weight:700}
+  #ticketModal .modal-actions .full{grid-column:1/-1}
 </style>
 </head>
 <body>
@@ -266,10 +286,10 @@
         <input id="payWith" type="number" min="0" placeholder="$0.00">
         <div class="total">TOTAL <span id="cartTotal">$0</span></div>
         <p class="hint" id="changeHint" style="text-align:right"></p>
-        <button class="btn primary" id="cobrarBtn" style="width:100%">Cobrar y generar ticket</button>
       </div>
     </div>
-    <div id="cartBar" class="no-print"><span class="grow"><b id="cartBarTotal">$0</b> · <span id="cartBarItems">0 productos</span></span><button class="btn primary" onclick="document.getElementById('cobrarBtn').scrollIntoView({behavior:'smooth',block:'center'})">Cobrar</button></div>
+    <div id="cobrarAviso" role="status"></div>
+    <div id="cartBar" class="no-print"><span class="grow"><b id="cartBarTotal">$0</b> · <span id="cartBarItems">0 productos</span></span><button class="btn primary" id="cobrarBtn">Cobrar</button></div>
     <div style="height:14px"></div>
     <div id="ticketPreviewWrap"></div>
   </section>
@@ -434,6 +454,19 @@
 </main>
 </div>
 
+<div id="ticketModalOverlay" class="no-print" role="dialog" aria-modal="true" aria-label="Ticket generado">
+  <div id="ticketModal">
+    <div class="modal-head" id="ticketModalHead">✓ Venta cobrada</div>
+    <div id="ticketModalBody"></div>
+    <div class="modal-actions">
+      <button class="btn primary" onclick="imprimirTicket()">Imprimir / PDF</button>
+      <button class="btn" onclick="compartirTicket()">Compartir</button>
+      <button class="btn primary full" onclick="nuevaVenta()">Nueva venta</button>
+      <button class="btn full" onclick="cerrarTicketModal()">Cerrar</button>
+    </div>
+  </div>
+</div>
+
 <div id="printArea"></div>
 
 
@@ -518,9 +551,6 @@ function tagEstado(e){
   return '<span class="tag '+cls+'">'+esc(ESTADOS[e]||e)+'</span>';
 }
 
-function tabla(head, rowsHtml){
-  return '<div class="tablewrap"><table><thead><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rowsHtml+'</tbody></table></div>';
-}
 function variante(p){ return [p.talla,p.color].filter(Boolean).join(' · '); }
 
 /* ============ Login y roles ============ */
@@ -613,12 +643,39 @@ function ticketHtml(t){
     '<div class="ttotal">TOTAL '+money(t.total)+'</div>'+extra+
     '<div class="foot">'+esc(t.mensaje||MENSAJE_TICKET)+'<br>Gracias por tu compra</div></div>';
 }
+let ticketActual = null;
 function mostrarTicket(t, contenedorId){
-  $(contenedorId).innerHTML = ticketHtml(t) +
-    '<div class="row no-print" style="justify-content:center;margin-top:12px">'+
-    '<button class="btn primary" onclick="imprimirTicket()">Imprimir / guardar PDF</button></div>';
+  ticketActual = t;
+  if(contenedorId && $(contenedorId)) $(contenedorId).innerHTML = ticketHtml(t);
   $('printArea').innerHTML = ticketHtml(t);
+  $('ticketModalHead').textContent = '✓ '+(t.negocio==='online'?'Pedido':'Venta')+' '+(t.folio||'')+' · Total '+money(t.total);
+  $('ticketModalBody').innerHTML = ticketHtml(t);
+  $('ticketModalOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
 }
+function cerrarTicketModal(){
+  $('ticketModalOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+function nuevaVenta(){
+  cerrarTicketModal();
+  go('venta');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+async function compartirTicket(){
+  const t = ticketActual; if(!t) return;
+  const lineas = (t.items||[]).map(i=>i.nombre+' x'+i.cantidad+' — '+money(i.cantidad*i.precio)).join('\n');
+  const texto = 'Vir~Us Urban · '+(t.negocio==='online'?'Pedido':'Ticket')+' '+(t.folio||'')+'\n'+lineas+'\nTOTAL '+money(t.total)+
+    (t.negocio==='online' ? '\nAnticipo '+money(t.anticipo)+' · Saldo '+money(t.saldo) : '')+'\n¡Gracias por tu compra!';
+  if(navigator.share){
+    try{ await navigator.share({title:'Virus Urban '+(t.folio||''), text:texto}); return; }catch(e){ if(e && e.name==='AbortError') return; }
+  }
+  const tel = normTelefono(t.clienteTelefono||'');
+  if(tel.length===10){ window.open('https://wa.me/52'+tel+'?text='+encodeURIComponent(texto),'_blank','noopener'); return; }
+  try{ await navigator.clipboard.writeText(texto); toast('Ticket copiado: pégalo donde quieras compartirlo.'); }
+  catch(e){ toast('No se pudo compartir automáticamente. Usa Imprimir / PDF.', true); }
+}
+$('ticketModalOverlay').addEventListener('click', e=>{ if(e.target.id==='ticketModalOverlay') cerrarTicketModal(); });
 function imprimirTicket(){ window.print(); }
 
 /* ============ Inicio ============ */
@@ -648,8 +705,11 @@ async function cargarDashboard(forzar){
       const ped = await db.collection('pedidos_online').where('estado','in',['nuevo','en_diseno','produccion','listo']).limit(20).get();
       cards.push(['Pedidos por entregar', String(ped.size), 'En curso']);
       const rows = [];
-      ped.forEach(doc=>{ const p=doc.data(); rows.push('<tr><td><b>'+esc(p.folio)+'</b></td><td>'+esc(p.clienteNombre)+'</td><td>'+esc(p.fechaEntrega||'—')+'</td><td>'+money(p.saldo)+'</td><td>'+tagEstado(p.estado)+'</td></tr>'); });
-      $('dashPedidos').innerHTML = rows.length ? tabla(['Folio','Cliente','Entrega','Saldo','Estado'], rows.join('')) : '<p class="empty">Sin pedidos en curso</p>';
+      ped.forEach(doc=>{ const p=doc.data();
+        rows.push('<div class="listrow"><div class="row"><div class="grow" style="min-width:0"><b>'+esc(p.folio)+'</b> · '+esc(p.clienteNombre)+'</div>'+tagEstado(p.estado)+'</div>'+
+          '<div style="color:var(--muted);font-size:14px;margin-top:4px">Entrega: '+esc(p.fechaEntrega||'—')+' · Saldo: <b style="color:var(--text)">'+money(p.saldo)+'</b></div></div>');
+      });
+      $('dashPedidos').innerHTML = rows.length ? rows.join('') : '<p class="empty">Sin pedidos en curso</p>';
       const sal = await db.collection('clientes_online').where('saldo','>',0).limit(20).get();
       let saldoTotal = 0; sal.forEach(doc=>{ saldoTotal += Number(doc.data().saldo||0); });
       cards.push(['Saldos de clientes', money(saldoTotal), sal.size+' clientes con saldo']);
@@ -791,15 +851,27 @@ function renderCarrito(){
 function actualizarCambio(){
   const total = totalCarrito(), paga = Number($('payWith').value||0);
   $('changeHint').textContent = paga>total ? 'Cambio: '+money(paga-total) : (paga>0 && paga<total ? 'Faltan '+money(total-paga) : '');
+  actualizarEstadoCobrar();
 }
+function actualizarEstadoCobrar(){
+  const btn = $('cobrarBtn'), aviso = $('cobrarAviso');
+  if(!btn || btn.dataset.cargando) return;
+  const total = totalCarrito(), paga = Number($('payWith').value||0);
+  let msg = '';
+  if(!carrito.length) msg = 'Agrega un producto para cobrar: toca su tarjeta o el botón + Agregar.';
+  else if($('payMethod').value==='efectivo' && paga>0 && paga<total) msg = 'Faltan '+money(total-paga)+' para cubrir el total.';
+  btn.disabled = !!msg;
+  btn.textContent = carrito.length ? 'Cobrar '+money(total) : 'Cobrar';
+  if(aviso){ aviso.textContent = msg; aviso.classList.toggle('show', !!msg); }
+}
+$('payMethod').addEventListener('change', actualizarEstadoCobrar);
 $('payWith').addEventListener('input', actualizarCambio);
 
 $('cobrarBtn').addEventListener('click', async ()=>{
-  if(!carrito.length){ toast('Agrega al menos un producto.', true); return; }
   const total = totalCarrito();
   const metodo = $('payMethod').value;
   const pagaCon = Number($('payWith').value||0);
-  if(metodo==='efectivo' && pagaCon>0 && pagaCon<total){ toast('El pago no cubre el total.', true); return; }
+  if(!carrito.length || (metodo==='efectivo' && pagaCon>0 && pagaCon<total)){ actualizarEstadoCobrar(); return; }
   const clienteNombre = $('ventaCliente').value.trim();
   const clienteTelefono = normTelefono($('ventaTelefono').value);
   const items = carrito.map(c=>({productoId:c.id, nombre:c.nombre, talla:c.talla, color:c.color, cantidad:c.cantidad,
@@ -838,13 +910,11 @@ $('cobrarBtn').addEventListener('click', async ()=>{
       tx.set(db.collection('resumenes').doc('fisico_'+hoy), resumen, {merge:true});
       ventaGuardada = Object.assign({}, venta, { creadoEn:null });
     });
-    toast('Venta '+ventaGuardada.folio+' cobrada: '+money(total));
-    mostrarTicket(ventaGuardada, 'ticketPreviewWrap');
     carrito = []; $('payWith').value=''; $('ventaCliente').value=''; $('ventaTelefono').value='';
     renderCarrito(); cache.catalogoFisico = null; cargarCatalogoFisico(true);
-    $('ticketPreviewWrap').scrollIntoView({behavior:'smooth'});
+    mostrarTicket(ventaGuardada, 'ticketPreviewWrap');
   }catch(e){ toast(mensajeError(e), true); }
-  finally{ setCargando($('cobrarBtn'), false); }
+  finally{ setCargando($('cobrarBtn'), false); actualizarEstadoCobrar(); }
 });
 
 /* ============ Pedido online ============ */
@@ -988,11 +1058,13 @@ async function cargarClientes(){
 function renderClientes(snap){
   const rows = [];
   snap.forEach(doc=>{ const c=doc.data();
-    rows.push('<tr><td><b>'+esc(c.nombre)+'</b></td><td>'+esc(c.telefono||doc.id)+'</td><td>'+(c.pedidos||0)+'</td><td>'+money(c.totalComprado)+'</td>'+
-      '<td>'+(Number(c.saldo||0)>0?'<span class="tag amber">'+money(c.saldo)+'</span>':'$0')+'</td>'+
-      '<td><button class="btn small" onclick="historialCliente(\''+esc(c.telefono||doc.id)+'\',\''+esc(c.nombre).replace(/'/g,"\\'")+'\')">Historial</button></td></tr>');
+    rows.push('<div class="itemcard"><div class="ic-head"><div class="ic-title">'+esc(c.nombre)+'</div>'+
+      (Number(c.saldo||0)>0?'<span class="tag amber">Saldo '+money(c.saldo)+'</span>':'<span class="tag green">Sin saldo</span>')+'</div>'+
+      '<div class="ic-sub">'+esc(c.telefono||doc.id)+'</div>'+
+      '<div class="ic-meta"><span>Pedidos: <b>'+(c.pedidos||0)+'</b></span><span>Total comprado: <b>'+money(c.totalComprado)+'</b></span></div>'+
+      '<div class="ic-row"><button class="btn" onclick="historialCliente(\''+esc(c.telefono||doc.id)+'\',\''+esc(c.nombre).replace(/'/g,"\\'")+'\')">Ver historial</button></div></div>');
   });
-  $('clientsList').innerHTML = rows.length ? tabla(['Cliente','Teléfono','Pedidos','Total comprado','Saldo',''], rows.join(''))
+  $('clientsList').innerHTML = rows.length ? rows.join('')
     : '<p class="empty">Todavía no hay clientes. Se crean al guardar el primer pedido.</p>';
 }
 $('clientsSearchBtn').addEventListener('click', async ()=>{
@@ -1014,10 +1086,11 @@ async function historialCliente(telefono, nombre){
     const snap = await db.collection('pedidos_online').where('clienteTelefono','==',telefono).limit(20).get();
     const rows = [];
     snap.forEach(doc=>{ const p=doc.data();
-      rows.push('<tr><td><b>'+esc(p.folio)+'</b></td><td>'+esc(p.fechaDia)+'</td><td>'+money(p.total)+'</td><td>'+money(p.saldo)+'</td><td>'+tagEstado(p.estado)+'</td></tr>');
+      rows.push('<div class="listrow"><div class="row"><div class="grow" style="min-width:0"><b>'+esc(p.folio)+'</b> · '+esc(p.fechaDia)+'</div>'+tagEstado(p.estado)+'</div>'+
+        '<div style="color:var(--muted);font-size:14px;margin-top:4px">Total: <b style="color:var(--text)">'+money(p.total)+'</b> · Saldo: <b style="color:var(--text)">'+money(p.saldo)+'</b></div></div>');
     });
     $('clientDetail').innerHTML = '<div style="height:12px"></div><div class="label">Historial de '+esc(nombre)+' · '+esc(telefono)+'</div>'+
-      (rows.length ? tabla(['Folio','Fecha','Total','Saldo','Estado'], rows.join('')) : '<p class="empty">Sin pedidos registrados</p>')+
+      (rows.length ? rows.join('') : '<p class="empty">Sin pedidos registrados</p>')+
       '<a class="btn small" target="_blank" rel="noopener" href="https://wa.me/52'+telefono+'">Abrir WhatsApp</a>';
   }catch(e){ $('clientDetail').innerHTML = '<p class="empty">'+esc(mensajeError(e))+'</p>'; }
 }
@@ -1150,20 +1223,23 @@ function renderHistorial(docs, nota){
   window._histDocs = {};
   docs.sort((a,b)=>String(b.folio).localeCompare(String(a.folio)));
   $('histList').dataset.cargado = '1';
-  $('histList').innerHTML = docs.length ? tabla(['Folio','Negocio','Cliente','Total','Saldo','Estado',''],
-    docs.map(d=>{
+  $('histList').innerHTML = docs.length ? docs.map(d=>{
       window._histDocs[d.folio] = d;
-      const acciones = '<button class="btn small" onclick="verTicketHistorial(\''+esc(d.folio)+'\')">Ver ticket</button>' +
-        (d.negocio==='online' ? ' <button class="btn small" onclick="registrarAbono(\''+esc(d.folio)+'\',this)">Abono</button>' : '');
       const estado = d.negocio==='online'
-        ? '<select style="min-height:44px;padding:6px" onchange="cambiarEstadoPedido(\''+esc(d.folio)+'\',this.value,this)">'+
+        ? '<select aria-label="Estado del pedido '+esc(d.folio)+'" style="flex:1 1 150px;width:auto;min-height:48px" onchange="cambiarEstadoPedido(\''+esc(d.folio)+'\',this.value,this)">'+
           Object.keys(ESTADOS).filter(e=>['nuevo','en_diseno','produccion','listo','entregado','cancelado'].includes(e))
             .map(e=>'<option value="'+e+'"'+(d.estado===e?' selected':'')+'>'+ESTADOS[e]+'</option>').join('')+'</select>'
         : tagEstado(d.estado);
-      return '<tr><td><b>'+esc(d.folio)+'</b><br><small style="color:var(--muted)">'+esc(d.fechaDia||'')+'</small></td>'+
-        '<td>'+(d.negocio==='online'?'Online':'Física')+'</td><td>'+esc(d.clienteNombre||'Mostrador')+'</td>'+
-        '<td>'+money(d.total)+'</td><td>'+(d.negocio==='online'?money(d.saldo):'—')+'</td><td>'+estado+'</td><td>'+acciones+'</td></tr>';
-    }).join(''))
+      return '<div class="itemcard"><div class="ic-head"><div class="ic-title">'+esc(d.folio)+
+        ' <span class="tag">'+(d.negocio==='online'?'Online':'Tienda física')+'</span></div>'+
+        '<b style="font-size:17px;white-space:nowrap">'+money(d.total)+'</b></div>'+
+        '<div class="ic-sub">'+esc(d.clienteNombre||'Mostrador')+' · '+esc(d.fechaDia||'')+
+        (d.negocio==='online'?' · Saldo: <b style="color:var(--text)">'+money(d.saldo)+'</b>':'')+'</div>'+
+        '<div class="ic-row">'+estado+
+        '<button class="btn" onclick="verTicketHistorial(\''+esc(d.folio)+'\')">Ver ticket</button>'+
+        (d.negocio==='online' ? '<button class="btn" onclick="registrarAbono(\''+esc(d.folio)+'\',this)">Abono</button>' : '')+
+        '</div></div>';
+    }).join('')
     : '<p class="empty">Sin movimientos en esa búsqueda</p>';
   $('histNote').textContent = nota;
 }
@@ -1301,8 +1377,10 @@ async function cargarCortes(forzar){
     const cortes = [];
     snaps.forEach(snap=>snap.forEach(doc=>cortes.push(Object.assign({id:doc.id}, doc.data()))));
     cortes.sort((a,b)=>((b.creadoEn&&b.creadoEn.seconds)||0)-((a.creadoEn&&a.creadoEn.seconds)||0));
-    $('corteList').innerHTML = cortes.length ? tabla(['Negocio','Hasta','Total','Movimientos','Hecho por'],
-      cortes.slice(0,20).map(c=>'<tr><td>'+(c.negocio==='fisico'?'Física':'Online')+'</td><td>'+esc(c.hasta||'')+'</td><td>'+money(c.ventas)+'</td><td>'+(c.transacciones||0)+'</td><td>'+esc(c.creadoPorNombre||'')+'</td></tr>').join(''))
+    $('corteList').innerHTML = cortes.length ? cortes.slice(0,20).map(c=>
+      '<div class="listrow"><div class="row"><div class="grow" style="min-width:0"><b>'+(c.negocio==='fisico'?'Tienda física':'Online')+'</b> · hasta '+esc(c.hasta||'')+'</div>'+
+      '<b style="white-space:nowrap">'+money(c.ventas)+'</b></div>'+
+      '<div style="color:var(--muted);font-size:14px;margin-top:4px">'+(c.transacciones||0)+' movimientos · Hecho por '+esc(c.creadoPorNombre||'')+'</div></div>').join('')
       : '<p class="empty">Todavía no hay cortes. Se hacen cuando ustedes quieran, sin fecha fija.</p>';
   }catch(e){ $('corteCards').innerHTML = '<div class="card"><p class="empty">'+esc(mensajeError(e))+'</p></div>'; }
 }
@@ -1347,21 +1425,24 @@ function renderUsuarios(){
   if(!cacheUsuarios || !cacheUsuarios.length){
     $('usuariosList').innerHTML = '<p class="empty">Sin usuarios registrados.</p>'; return;
   }
-  $('usuariosList').innerHTML = tabla(['Nombre','Correo','Rol','Estado','Acciones'],
-    cacheUsuarios.map(u=>{
+  $('usuariosList').innerHTML = cacheUsuarios.map(u=>{
       const rol = String(u.rol||'').toLowerCase();
       const activo = u.activo!==false;
       if(rol==='admin'){
-        return '<tr><td><b>'+esc(u.nombre||'')+'</b></td><td>'+esc(u.correo||'')+'</td><td><span class="tag">Admin</span></td>'+
-          '<td><span class="tag green">Activo</span></td><td><small style="color:var(--muted)">Admin único, protegido</small></td></tr>';
+        return '<div class="itemcard"><div class="ic-head"><div class="ic-title">'+esc(u.nombre||'')+'</div>'+
+          '<span class="tag">Admin</span><span class="tag green">Activo</span></div>'+
+          '<div class="ic-sub">'+esc(u.correo||'')+'</div>'+
+          '<div class="ic-sub"><b>Admin único, protegido:</b> no se puede cambiar ni desactivar.</div></div>';
       }
-      return '<tr><td><b>'+esc(u.nombre||'')+'</b></td><td>'+esc(u.correo||'')+'</td>'+
-        '<td><select style="min-height:44px;padding:6px" onchange="cambiarRolUsuario(\''+u.id+'\',this.value)">'+
+      return '<div class="itemcard"><div class="ic-head"><div class="ic-title">'+esc(u.nombre||'')+'</div>'+
+        (activo?'<span class="tag green">Activo</span>':'<span class="tag red">Desactivado</span>')+'</div>'+
+        '<div class="ic-sub">'+esc(u.correo||'')+'</div>'+
+        '<label>Rol</label>'+
+        '<div class="ic-row" style="margin-top:0"><select aria-label="Rol de '+esc(u.nombre||'')+'" onchange="cambiarRolUsuario(\''+u.id+'\',this.value)">'+
           '<option value="fisico"'+(rol==='fisico'?' selected':'')+'>Tienda física</option>'+
-          '<option value="online"'+(rol==='online'?' selected':'')+'>Online</option></select></td>'+
-        '<td>'+(activo?'<span class="tag green">Activo</span>':'<span class="tag red">Desactivado</span>')+'</td>'+
-        '<td><button class="btn small" onclick="toggleActivoUsuario(\''+u.id+'\','+(!activo)+')">'+(activo?'Desactivar':'Activar')+'</button></td></tr>';
-    }).join(''));
+          '<option value="online"'+(rol==='online'?' selected':'')+'>Online</option></select>'+
+        '<button class="btn '+(activo?'':'primary')+'" onclick="toggleActivoUsuario(\''+u.id+'\','+(!activo)+')">'+(activo?'Desactivar':'Activar')+'</button></div></div>';
+    }).join('');
 }
 async function cambiarRolUsuario(uid, rol){
   if(!['fisico','online'].includes(rol)){ toast('Rol no válido.', true); return; }
