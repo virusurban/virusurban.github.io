@@ -9,16 +9,18 @@
 <style>
   :root{--bg:#ffffff;--panel:#ffffff;--soft:#f7f7f8;--line:#e3e3e6;--text:#111111;--muted:#5f6368;--red:#c62828;--green:#137333;--amber:#b06000;--blue:#1558d6;--radius:16px}
   *{box-sizing:border-box}
+  html,body{max-width:100%;overflow-x:hidden}
+  img,table,input,select,textarea,button{max-width:100%}
   body{background:var(--bg);color:var(--text);font-family:Roboto,system-ui,sans-serif;margin:0;-webkit-tap-highlight-color:transparent}
   header{position:sticky;top:0;z-index:30;background:#fff;border-bottom:1px solid var(--line);height:58px;display:flex;align-items:center;gap:10px;padding:6px 14px}
   .iconbtn{width:44px;height:44px;border:1px solid var(--line);background:#fff;border-radius:12px;font-size:22px;cursor:pointer;flex:0 0 auto;transition:transform .12s,background .12s}
   .iconbtn:active{transform:scale(.94);background:var(--soft)}
   .brandwrap{display:flex;align-items:center;gap:10px;min-width:0}
-  .brand{font-family:'UnifrakturCook',Georgia,serif;font-size:27px;line-height:1;color:#111;white-space:nowrap}
+  .brand{font-family:'UnifrakturCook',Georgia,serif;font-size:24px;overflow:hidden;text-overflow:ellipsis;line-height:1;color:#111;white-space:nowrap}
   .logoimg{max-height:44px;max-width:190px;object-fit:contain;display:block}
   .logoimg.login{max-height:90px;max-width:260px;margin:0 auto}
   .headuser{margin-left:auto;text-align:right;font-size:12px;color:var(--muted);line-height:1.25;min-width:0}
-  .headuser b{color:var(--text);font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px}
+  .headuser{flex:0 1 auto;overflow:hidden}.headuser b{color:var(--text);font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:96px}
   /* Menú lateral */
   #drawerOverlay{position:fixed;inset:0;background:rgba(0,0,0,.38);opacity:0;pointer-events:none;transition:opacity .22s;z-index:44}
   #drawerOverlay.open{opacity:1;pointer-events:auto}
@@ -56,8 +58,10 @@
   label{display:block;font-size:14px;font-weight:600;color:#333;margin:14px 0 6px}
   input,select,textarea{width:100%;background:#fff;color:var(--text);border:1px solid #c9c9ce;border-radius:12px;padding:12px;font-size:16px;min-height:50px}
   input:focus,select:focus,textarea:focus{outline:2px solid #111;outline-offset:1px;border-color:#111}
-  .tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
-  .tablewrap table{min-width:480px}
+  .tablewrap{overflow-x:hidden}
+  .tablewrap table{min-width:0;width:100%}
+  th,td{overflow-wrap:anywhere}
+  td select{width:100%;min-width:0}
   @media(max-width:820px){
     main{padding:16px 12px 44px}
     .card{padding:16px}
@@ -121,6 +125,36 @@
     .ticket{max-width:100%;border:none;border-radius:0}
   }
   #printArea{display:none}
+
+  /* Chips compactos y paneles de inventario */
+  .chiprow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+  .chip{border:1px solid #c9c9ce;background:#fff;color:var(--text);border-radius:999px;padding:9px 16px;font-size:15px;min-height:44px;cursor:pointer;transition:background .12s,transform .12s}
+  .chip:active{transform:scale(.97)}
+  .chip.active{background:#111;color:#fff;border-color:#111;font-weight:700}
+  .chip.sub.active{background:#e8f0fe;color:#1558d6;border-color:#aecbfa}
+  .invpanel{display:none}.invpanel.active{display:block;animation:screenIn .2s ease}
+  .negocio-note{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:11px 14px;font-size:15px;margin-bottom:4px}
+  /* Tarjetas de producto en venta: tocar agrega */
+  .prodcard{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:10px;cursor:pointer;min-height:64px;transition:transform .1s,border-color .1s}
+  .prodcard:active{transform:scale(.985);border-color:#111}
+  .prodcard .pinfo{flex:1;min-width:0}
+  .prodcard .pname{font-weight:700;font-size:16px;overflow-wrap:anywhere}
+  .prodcard .pmeta{color:var(--muted);font-size:14px;margin-top:2px}
+  .prodcard .pprice{font-weight:800;font-size:17px;white-space:nowrap}
+  .addbtn{background:#111;color:#fff;border:none;border-radius:999px;padding:11px 16px;font-size:15px;font-weight:700;min-height:46px;cursor:pointer;flex:0 0 auto}
+  .addbtn:disabled{background:#c9c9ce;cursor:not-allowed}
+  .cartrow{display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:12px 0}
+  .cartrow .pinfo{flex:1;min-width:0}
+  .qtyctrl{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+  .qtybtn{width:44px;height:44px;border-radius:50%;border:1px solid #c9c9ce;background:#fff;font-size:20px;cursor:pointer;line-height:1}
+  .qtybtn:active{background:var(--soft)}
+  .qtynum{min-width:26px;text-align:center;font-weight:800;font-size:16px}
+  .listrow{border-bottom:1px solid var(--line);padding:13px 0}
+  .listrow:last-child{border-bottom:none}
+  /* Spinner de carga en botones */
+  .spinner{display:inline-block;width:17px;height:17px;border:2.5px solid rgba(128,128,128,.35);border-top-color:currentColor;border-radius:50%;animation:spin .7s linear infinite;vertical-align:-3px;margin-right:9px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .btn.loading{opacity:.75;pointer-events:none}
 </style>
 </head>
 <body>
@@ -163,7 +197,6 @@
     <button data-screen="pedido" data-roles="admin online">Pedido online</button>
     <button data-screen="clientes" data-roles="admin online">Clientes</button>
     <button data-screen="inventario">Inventario</button>
-    <button data-screen="consignacion" data-roles="admin fisico">Consignación</button>
     <button data-screen="historial">Historial</button>
     <button data-screen="corte">Corte</button>
     <button data-screen="usuarios" data-roles="admin">Usuarios</button>
@@ -284,25 +317,25 @@
 
   <section class="screen" id="screen-inventario">
     <h2>Inventario</h2>
-    
-    <div class="row" style="margin-bottom:12px" id="invTabs">
-      <button class="btn small invtab primary" data-inv="online" data-roles="admin online">Online</button>
-      <button class="btn small invtab" data-inv="fisico" data-roles="admin fisico">Tienda física</button>
-      <button class="btn small invtab" data-inv="consignacion" data-roles="admin fisico">Consignación en tienda</button>
+    <div class="chiprow" id="invNegocioChips">
+      <button class="chip invneg" data-inv="online" data-roles="admin online">Online</button>
+      <button class="chip invneg" data-inv="fisico" data-roles="admin fisico">Tienda física</button>
       <span class="grow"></span>
-      <button class="btn small" onclick="cargarInventario(invActual,true)">Actualizar</button>
+      <button class="chip" onclick="cargarInventario(invActual,true)" aria-label="Actualizar">↻</button>
     </div>
-    <div class="card"><div id="invList"><p class="empty">Cargando…</p></div></div>
-    <div style="height:14px"></div>
-    <div class="cols">
+    <div class="chiprow" id="invAccionChips">
+      <button class="chip sub invaccion active" data-accion="existencias">Existencias</button>
+      <button class="chip sub invaccion" data-accion="alta">Alta de producto</button>
+      <button class="chip sub invaccion" data-accion="ajuste">Ajuste y merma</button>
+    </div>
+
+    <div class="invpanel active" id="invPanel-existencias">
+      <div class="card"><div id="invList"><p class="empty">Cargando…</p></div></div>
+    </div>
+
+    <div class="invpanel" id="invPanel-alta">
       <div class="card">
-        <div class="label">Alta de producto</div>
-        <label>Negocio / ubicación</label>
-        <select id="newProdNegocio">
-          <option value="online" data-roles="admin online">Online</option>
-          <option value="fisico" data-roles="admin fisico">Tienda física</option>
-          <option value="consignacion" data-roles="admin fisico">Consignación en tienda (producto de Brandon)</option>
-        </select>
+        <div class="negocio-note">Se dará de alta en: <b id="altaNegocioNombre">Online</b></div>
         <label>Nombre *</label><input id="newProdNombre" placeholder="Ej. Playera DTF Calavera">
         <label>Categoría</label><input id="newProdCategoria" placeholder="Ej. Playeras">
         <div class="row">
@@ -310,49 +343,30 @@
           <div class="grow"><label>Color</label><input id="newProdColor" placeholder="Negro"></div>
         </div>
         <label>Precio de venta *</label><input id="newProdPrecio" type="number" min="0" placeholder="$0">
-        <div id="precioConsWrap" class="hidden">
-          <label>Precio de consignación (lo que te paga tu hermano) *</label>
-          <input id="newProdPrecioCons" type="number" min="0" placeholder="$0">
-          <p class="hint" id="gananciaHint"></p>
-        </div>
         <div class="row">
           <div class="grow"><label>Existencia inicial</label><input id="newProdStock" type="number" min="0" value="0"></div>
           <div class="grow"><label>Stock mínimo</label><input id="newProdMinimo" type="number" min="0" value="3"></div>
         </div>
-        <div style="height:10px"></div>
+        <div style="height:12px"></div>
         <button class="btn primary" id="altaProductoBtn" style="width:100%">Dar de alta</button>
         <p id="altaOk" class="hidden" style="margin-top:12px;background:#e6f4ea;color:#0d652d;border:1px solid #a8dab5;border-radius:12px;padding:12px 14px;font-weight:700"></p>
       </div>
+    </div>
+
+    <div class="invpanel" id="invPanel-ajuste">
       <div class="card">
-        <div class="label">Movimiento de inventario</div>
-        <p class="hint">Aplica a la pestaña que estás viendo.</p>
+        <div class="negocio-note">Ajuste en: <b id="ajusteNegocioNombre">Online</b></div>
         <label>Producto</label><select id="movProducto"><option value="">Carga primero el inventario</option></select>
         <label>Tipo</label>
         <select id="movTipo"><option value="entrada">Entrada (+)</option><option value="ajuste">Ajuste (+ / −)</option><option value="merma">Merma (−)</option></select>
         <label>Cantidad</label><input id="movCantidad" type="number" value="1">
         <label>Motivo</label><input id="movMotivo" placeholder="Ej. llegó mercancía, conteo físico…">
-        <div style="height:10px"></div>
+        <div style="height:12px"></div>
         <button class="btn primary" id="movBtn" style="width:100%">Registrar movimiento</button>
       </div>
     </div>
   </section>
 
-  <section class="screen" id="screen-consignacion">
-    <h2>Consignación en tienda física</h2>
-    
-    <div class="grid" id="consCards"></div>
-    <div style="height:14px"></div>
-    <div class="card">
-      <div class="label">Existencias en tienda</div>
-      <div id="consStock"><p class="empty">Cargando…</p></div>
-    </div>
-    <div style="height:14px"></div>
-    <div class="card">
-      <div class="row"><span class="label grow">Liquidaciones pendientes</span>
-      <button class="btn small" onclick="cargarConsignacion(true)">Actualizar</button></div>
-      <div id="liqList"><p class="empty">Cargando…</p></div>
-    </div>
-  </section>
 
   <section class="screen" id="screen-historial">
     <h2>Historial</h2>
@@ -437,7 +451,7 @@ const FV = firebase.firestore.FieldValue;
 /* ============ Estado y utilidades ============ */
 let usuario = null; // {uid, correo, nombre, rol}
 let invActual = 'online';
-const cache = { catalogoFisico:null, catalogoOnline:null, inventario:{}, consignacion:null, cortes:null };
+const cache = { catalogoFisico:null, catalogoOnline:null, inventario:{}, cortes:null };
 const MENSAJE_TICKET = 'Les deseamos felices fiestas';
 const $ = id => document.getElementById(id);
 const money = n => '$' + Number(n||0).toLocaleString('es-MX',{minimumFractionDigits:0,maximumFractionDigits:2});
@@ -468,15 +482,31 @@ function mensajeError(e){
   if (c.includes('auth/invalid-email')) return 'Ese correo no tiene formato válido.';
   return (e && e.message) || 'Algo salió mal. Inténtalo de nuevo.';
 }
+function setCargando(btn, on, texto){
+  if(!btn) return;
+  if(on){
+    if(btn.dataset.cargando) return;
+    btn.dataset.cargando = '1';
+    btn.dataset.textoOriginal = btn.innerHTML;
+    btn.disabled = true;
+    btn.classList.add('loading');
+    btn.innerHTML = '<span class="spinner"></span>' + (texto || 'Guardando…');
+  } else {
+    delete btn.dataset.cargando;
+    btn.disabled = false;
+    btn.classList.remove('loading');
+    if(btn.dataset.textoOriginal) btn.innerHTML = btn.dataset.textoOriginal;
+  }
+}
 function puedeVer(negocio){
   if (!usuario) return false;
   if (usuario.rol==='admin') return true;
   return usuario.rol===negocio;
 }
-const ESTADOS = {nuevo:'Nuevo',en_diseno:'En diseño',produccion:'Producción',listo:'Listo',entregado:'Entregado',cancelado:'Cancelado',pagada:'Pagada',pendiente:'Pendiente',pagado:'Pagado'};
+const ESTADOS = {nuevo:'Nuevo',en_diseno:'En diseño',produccion:'Producción',listo:'Listo',entregado:'Entregado',cancelado:'Cancelado'};
 function tagEstado(e){
-  const cls = e==='listo'||e==='entregado'||e==='pagada'||e==='pagado' ? 'green'
-    : e==='cancelado' ? 'red' : e==='produccion'||e==='pendiente' ? 'amber' : 'blue';
+  const cls = e==='listo'||e==='entregado' ? 'green'
+    : e==='cancelado' ? 'red' : e==='produccion' ? 'amber' : 'blue';
   return '<span class="tag '+cls+'">'+esc(ESTADOS[e]||e)+'</span>';
 }
 
@@ -516,10 +546,10 @@ auth.onAuthStateChanged(async user=>{
 $('loginBtn').addEventListener('click', async ()=>{
   const email = $('loginEmail').value.trim(), pass = $('loginPass').value;
   if(!email || !pass){ $('loginError').textContent='Escribe correo y contraseña.'; return; }
-  $('loginBtn').disabled = true; $('loginError').textContent='';
+  setCargando($('loginBtn'), true, 'Entrando…'); $('loginError').textContent='';
   try{ await auth.signInWithEmailAndPassword(email, pass); }
   catch(e){ $('loginError').textContent = mensajeError(e); }
-  finally{ $('loginBtn').disabled = false; }
+  finally{ setCargando($('loginBtn'), false); }
 });
 $('loginPass').addEventListener('keydown', e=>{ if(e.key==='Enter') $('loginBtn').click(); });
 $('logoutBtn').addEventListener('click', ()=>auth.signOut());
@@ -528,12 +558,7 @@ function aplicarRoles(){
   document.querySelectorAll('[data-roles]').forEach(el=>{
     el.style.display = el.dataset.roles.split(' ').includes(usuario.rol) ? '' : 'none';
   });
-  // Pestaña de inventario inicial según rol
-  invActual = usuario.rol==='fisico' ? 'fisico' : 'online';
-  document.querySelectorAll('.invtab').forEach(b=>b.classList.toggle('primary', b.dataset.inv===invActual));
-  const sel = $('newProdNegocio');
-  [...sel.options].forEach(o=>{ if(o.style.display==='none' && sel.value===o.value) sel.value = invActual; });
-  sel.value = invActual; togglePrecioCons();
+  setInvNegocio(usuario.rol==='fisico' ? 'fisico' : 'online');
 }
 function abrirMenu(abrir){
   $('drawer').classList.toggle('open', abrir);
@@ -551,7 +576,6 @@ function go(id){
   if(id==='pedido') cargarCatalogoOnline();
   if(id==='clientes') cargarClientes();
   if(id==='inventario') cargarInventario(invActual);
-  if(id==='consignacion') cargarConsignacion();
   if(id==='historial' && !$('histList').dataset.cargado) cargarHistorialDia(hoyDia());
   if(id==='corte') cargarCortes();
   if(id==='usuarios') cargarUsuarios();
@@ -611,12 +635,6 @@ async function cargarDashboard(forzar){
       const d = r.exists ? r.data() : {};
       ventasOnlineHoy = Number(d.ventas||0);
       cards.push(['Pedidos hoy · Online', money(ventasOnlineHoy), (d.transacciones||0)+' pedidos · anticipos '+money(d.anticipos)]);
-    }
-    if(puedeVer('fisico')){
-      const liq = await db.collection('liquidaciones').where('estado','==','pendiente').limit(20).get();
-      let monto = 0; liq.forEach(doc=>{ monto += Number(doc.data().totalConsignacion||0); });
-      cards.push(['Consignación por liquidar', money(monto), liq.size+' liquidaciones pendientes']);
-      if(monto>0) alertas.push('<span class="tag amber">Consignación</span> '+money(monto)+' por liquidar');
     }
     if(puedeVer('online')){
       const ped = await db.collection('pedidos_online').where('estado','in',['nuevo','en_diseno','produccion','listo']).limit(20).get();
@@ -703,15 +721,11 @@ async function renderBarras7Dias(){
 let carrito = [];
 async function cargarCatalogoFisico(forzar){
   if(cache.catalogoFisico && !forzar){ renderPos(); return; }
-  $('posList').innerHTML = '<p class="empty">Cargando catálogo…</p>';
+  $('posList').innerHTML = '<p class="empty"><span class="spinner"></span>Cargando catálogo…</p>';
   try{
-    const [fis, cons] = await Promise.all([
-      db.collection('inventario_fisico').limit(100).get(),
-      db.collection('inventario_consignacion').limit(100).get()
-    ]);
+    const snap = await db.collection('inventario_fisico').limit(100).get();
     const items = [];
-    fis.forEach(doc=>items.push(Object.assign({id:doc.id, consignacion:false}, doc.data())));
-    cons.forEach(doc=>items.push(Object.assign({id:doc.id, consignacion:true}, doc.data())));
+    snap.forEach(doc=>items.push(Object.assign({id:doc.id}, doc.data())));
     cache.catalogoFisico = items.filter(p=>p.activo!==false);
     renderPos();
   }catch(e){ $('posList').innerHTML = '<p class="empty">'+esc(mensajeError(e))+'</p>'; }
@@ -720,26 +734,28 @@ function renderPos(){
   const q = $('posSearch').value.trim().toLowerCase();
   const items = (cache.catalogoFisico||[]).filter(p=>!q || (p.nombre+' '+variante(p)).toLowerCase().includes(q));
   if(!items.length){
-    $('posList').innerHTML = '<p class="empty">Sin productos. Da de alta productos en Inventario (tienda física o consignación).</p>';
+    $('posList').innerHTML = '<p class="empty">Sin productos. Da de alta productos en Inventario → Tienda física → Alta de producto.</p>';
     return;
   }
-  $('posList').innerHTML = tabla(['Producto','Existencia','Precio',''], items.map(p=>{
+  $('posList').innerHTML = items.map(p=>{
     const idx = cache.catalogoFisico.indexOf(p);
-    return '<tr><td><b>'+esc(p.nombre)+'</b><br><small style="color:var(--muted)">'+esc(variante(p))+'</small> '+
-      (p.consignacion?'<span class="tag amber">Consignación</span>':'')+'</td><td>'+(p.disponible||0)+'</td><td>'+money(p.precio)+'</td>'+
-      '<td><button class="btn small" onclick="agregarCarrito('+idx+')" '+((p.disponible||0)<=0?'disabled':'')+'>Agregar</button></td></tr>';
-  }).join(''));
+    const disp = Number(p.disponible||0);
+    return '<div class="prodcard" role="button" tabindex="0" onclick="agregarCarrito('+idx+')">'+
+      '<div class="pinfo"><div class="pname">'+esc(p.nombre)+'</div>'+
+      '<div class="pmeta">'+esc(variante(p))+(variante(p)?' · ':'')+'Existencia: '+disp+'</div></div>'+
+      '<div class="pprice">'+money(p.precio)+'</div>'+
+      '<button class="addbtn" '+(disp<=0?'disabled':'')+' onclick="event.stopPropagation();agregarCarrito('+idx+')">'+(disp<=0?'Sin stock':'+ Agregar')+'</button></div>';
+  }).join('');
 }
 $('posSearch').addEventListener('input', renderPos);
 function agregarCarrito(idx){
   const p = cache.catalogoFisico[idx];
-  const found = carrito.find(c=>c.id===p.id && c.consignacion===p.consignacion);
+  const found = carrito.find(c=>c.id===p.id);
   if(found){
     if(found.cantidad >= (p.disponible||0)){ toast('No hay más existencia de ese producto.', true); return; }
     found.cantidad++;
   } else {
-    carrito.push({id:p.id, nombre:p.nombre, talla:p.talla||'', color:p.color||'', precio:Number(p.precio||0),
-      precioConsignacion:Number(p.precioConsignacion||0), consignacion:!!p.consignacion, cantidad:1});
+    carrito.push({id:p.id, nombre:p.nombre, talla:p.talla||'', color:p.color||'', precio:Number(p.precio||0), cantidad:1});
   }
   renderCarrito();
 }
@@ -752,11 +768,13 @@ function cambiarCantidad(i, delta){
 function totalCarrito(){ return carrito.reduce((s,c)=>s+c.cantidad*c.precio,0); }
 function renderCarrito(){
   const total = totalCarrito();
-  $('cartList').innerHTML = carrito.length ? tabla(['Producto','Cant.','Importe',''], carrito.map((c,i)=>
-    '<tr><td>'+esc(c.nombre)+'<br><small style="color:var(--muted)">'+esc(variante(c))+'</small>'+(c.consignacion?' <span class="tag amber">Consignación</span>':'')+'</td>'+
-    '<td><button class="btn small" onclick="cambiarCantidad('+i+',-1)">−</button> '+c.cantidad+' <button class="btn small" onclick="cambiarCantidad('+i+',1)">+</button></td>'+
-    '<td>'+money(c.cantidad*c.precio)+'</td><td><button class="btn small" onclick="quitarCarrito('+i+')">Quitar</button></td></tr>').join(''))
-    : '<p class="empty">Agrega productos</p>';
+  $('cartList').innerHTML = carrito.length ? carrito.map((c,i)=>
+    '<div class="cartrow"><div class="pinfo"><b>'+esc(c.nombre)+'</b><br><small style="color:var(--muted)">'+esc(variante(c))+'</small>'+
+    '<div style="font-weight:700;margin-top:2px">'+money(c.cantidad*c.precio)+'</div></div>'+
+    '<div class="qtyctrl"><button class="qtybtn" aria-label="Quitar uno" onclick="cambiarCantidad('+i+',-1)">−</button>'+
+    '<span class="qtynum">'+c.cantidad+'</span>'+
+    '<button class="qtybtn" aria-label="Agregar uno" onclick="cambiarCantidad('+i+',1)">+</button></div></div>').join('')
+    : '<p class="empty">Toca un producto de arriba para agregarlo</p>';
   $('cartTotal').textContent = money(total);
   $('cartBarTotal').textContent = money(total);
   $('cartBarItems').textContent = carrito.reduce((s,c)=>s+c.cantidad,0)+' productos';
@@ -777,9 +795,9 @@ $('cobrarBtn').addEventListener('click', async ()=>{
   const clienteNombre = $('ventaCliente').value.trim();
   const clienteTelefono = normTelefono($('ventaTelefono').value);
   const items = carrito.map(c=>({productoId:c.id, nombre:c.nombre, talla:c.talla, color:c.color, cantidad:c.cantidad,
-    precio:c.precio, consignacion:c.consignacion, precioConsignacion:c.precioConsignacion}));
+    precio:c.precio}));
   const hoy = hoyDia();
-  $('cobrarBtn').disabled = true;
+  setCargando($('cobrarBtn'), true, 'Cobrando…');
   try{
     let ventaGuardada = null;
     await db.runTransaction(async tx=>{
@@ -790,8 +808,7 @@ $('cobrarBtn').addEventListener('click', async ()=>{
       // Firestore exige todas las lecturas antes que las escrituras en la transacción.
       const lecturas = [];
       for(const item of items){
-        const col = item.consignacion ? 'inventario_consignacion' : 'inventario_fisico';
-        const ref = db.collection(col).doc(item.productoId);
+        const ref = db.collection('inventario_fisico').doc(item.productoId);
         const snap = await tx.get(ref);
         const disp = snap.exists ? Number(snap.data().disponible||0) : 0;
         if(disp < item.cantidad) throw new Error('Stock insuficiente de '+item.nombre+': quedan '+disp+'.');
@@ -807,22 +824,7 @@ $('cobrarBtn').addEventListener('click', async ()=>{
         creadoPor:usuario.uid, creadoPorNombre:usuario.nombre, creadoEn:FV.serverTimestamp() };
       tx.set(db.collection('ventas_fisico').doc(folio), venta);
       tx.set(contadorRef, { ultimo:siguiente, actualizadoEn:FV.serverTimestamp() }, {merge:true});
-      // Liquidaciones de consignación
-      let montoLiq = 0, numLiq = 0;
-      items.filter(i=>i.consignacion).forEach(item=>{
-        const totalCons = item.cantidad * item.precioConsignacion;
-        const totalVenta = item.cantidad * item.precio;
-        montoLiq += totalCons; numLiq++;
-        tx.set(db.collection('liquidaciones').doc(), {
-          productoId:item.productoId, nombre:item.nombre, talla:item.talla, color:item.color, cantidad:item.cantidad,
-          precioConsignacion:item.precioConsignacion, precioVenta:item.precio,
-          ganancia:item.precio - item.precioConsignacion,
-          totalConsignacion:totalCons, totalVenta, totalGanancia:totalVenta-totalCons,
-          estado:'pendiente', folioVenta:folio, fechaDia:hoy,
-          creadoPor:usuario.uid, creadoEn:FV.serverTimestamp() });
-      });
       const resumen = { negocio:'fisico', fechaDia:hoy, ventas:FV.increment(total), transacciones:FV.increment(1),
-        liquidacionesPendientes:FV.increment(numLiq), montoLiquidaciones:FV.increment(montoLiq),
         actualizadoEn:FV.serverTimestamp() };
       resumen[metodo] = FV.increment(total);
       tx.set(db.collection('resumenes').doc('fisico_'+hoy), resumen, {merge:true});
@@ -834,7 +836,7 @@ $('cobrarBtn').addEventListener('click', async ()=>{
     renderCarrito(); cache.catalogoFisico = null; cargarCatalogoFisico(true);
     $('ticketPreviewWrap').scrollIntoView({behavior:'smooth'});
   }catch(e){ toast(mensajeError(e), true); }
-  finally{ $('cobrarBtn').disabled = false; }
+  finally{ setCargando($('cobrarBtn'), false); }
 });
 
 /* ============ Pedido online ============ */
@@ -920,8 +922,8 @@ $('guardarPedidoBtn').addEventListener('click', async ()=>{
   if(precio<=0){ toast('El precio debe ser mayor a cero.', true); return; }
   if(anticipo > qty*precio){ toast('El anticipo no puede ser mayor al total.', true); return; }
   const total = qty*precio, saldo = total-anticipo, hoy = hoyDia();
-  const item = { productoId:p.id, nombre:p.nombre, talla:p.talla||'', color:p.color||'', cantidad:qty, precio, consignacion:false, precioConsignacion:0 };
-  $('guardarPedidoBtn').disabled = true;
+  const item = { productoId:p.id, nombre:p.nombre, talla:p.talla||'', color:p.color||'', cantidad:qty, precio };
+  setCargando($('guardarPedidoBtn'), true, 'Guardando pedido…');
   try{
     let pedidoGuardado = null;
     await db.runTransaction(async tx=>{
@@ -961,7 +963,7 @@ $('guardarPedidoBtn').addEventListener('click', async ()=>{
     window._ultimoPedido = pedidoGuardado;
     cache.catalogoOnline = null;
   }catch(e){ toast(mensajeError(e), true); }
-  finally{ $('guardarPedidoBtn').disabled = false; }
+  finally{ setCargando($('guardarPedidoBtn'), false); }
 });
 function verTicketPedido(){
   if(window._ultimoPedido) mostrarTicket(window._ultimoPedido, 'pedidoTicketWrap');
@@ -1013,16 +1015,30 @@ async function historialCliente(telefono, nombre){
 }
 
 /* ============ Inventario ============ */
-const INV_COL = { online:'inventario_online', fisico:'inventario_fisico', consignacion:'inventario_consignacion' };
-const PROD_COL = { online:'productos_online', fisico:'productos_fisico', consignacion:'productos_fisico' };
-document.querySelectorAll('.invtab').forEach(b=>b.addEventListener('click', ()=>{
-  invActual = b.dataset.inv;
-  document.querySelectorAll('.invtab').forEach(x=>x.classList.toggle('primary', x===b));
+const INV_COL = { online:'inventario_online', fisico:'inventario_fisico' };
+const PROD_COL = { online:'productos_online', fisico:'productos_fisico' };
+const NEGOCIO_NOMBRE = { online:'Online', fisico:'Tienda física' };
+let invAccion = 'existencias';
+function setInvNegocio(negocio){
+  invActual = negocio;
+  document.querySelectorAll('.invneg').forEach(x=>x.classList.toggle('active', x.dataset.inv===negocio));
+  $('altaNegocioNombre').textContent = NEGOCIO_NOMBRE[negocio];
+  $('ajusteNegocioNombre').textContent = NEGOCIO_NOMBRE[negocio];
+}
+function setInvAccion(accion){
+  invAccion = accion;
+  document.querySelectorAll('.invaccion').forEach(x=>x.classList.toggle('active', x.dataset.accion===accion));
+  ['existencias','alta','ajuste'].forEach(a=>$('invPanel-'+a).classList.toggle('active', a===accion));
+  if(accion!=='alta') cargarInventario(invActual);
+}
+document.querySelectorAll('.invneg').forEach(b=>b.addEventListener('click', ()=>{
+  setInvNegocio(b.dataset.inv);
   cargarInventario(invActual);
 }));
+document.querySelectorAll('.invaccion').forEach(b=>b.addEventListener('click', ()=>setInvAccion(b.dataset.accion)));
 async function cargarInventario(tipo, forzar){
   if(cache.inventario[tipo] && !forzar){ renderInventario(tipo); return; }
-  $('invList').innerHTML = '<p class="empty">Cargando…</p>';
+  $('invList').innerHTML = '<p class="empty"><span class="spinner"></span>Cargando…</p>';
   try{
     const snap = await db.collection(INV_COL[tipo]).limit(100).get();
     const items = [];
@@ -1033,55 +1049,32 @@ async function cargarInventario(tipo, forzar){
 }
 function renderInventario(tipo){
   const items = cache.inventario[tipo] || [];
-  if(!items.length){
-    $('invList').innerHTML = '<p class="empty">Sin productos en esta ubicación. Da de alta el primero abajo.</p>';
-  } else {
-    const esCons = tipo==='consignacion';
-    $('invList').innerHTML = tabla(
-      esCons ? ['Producto','Disponible','Consignación','Venta tienda','Ganancia','Estado']
-             : ['Producto','Disponible','Apartado','Precio','Estado'],
-      items.map(p=>{
-        const bajo = Number(p.disponible||0) <= Number(p.stockMinimo==null?3:p.stockMinimo);
-        const estado = bajo ? '<span class="tag red">Stock bajo</span>' : '<span class="tag green">OK</span>';
-        const base = '<tr><td><b>'+esc(p.nombre)+'</b><br><small style="color:var(--muted)">'+esc(variante(p))+'</small></td><td>'+(p.disponible||0)+'</td>';
-        return esCons
-          ? base+'<td>'+money(p.precioConsignacion)+'</td><td>'+money(p.precio)+'</td><td>'+money(Number(p.precio||0)-Number(p.precioConsignacion||0))+'</td><td>'+estado+'</td></tr>'
-          : base+'<td>'+(p.apartado||0)+'</td><td>'+money(p.precio)+'</td><td>'+estado+'</td></tr>';
-      }).join(''));
-  }
+  $('invList').innerHTML = items.length ? items.map(p=>{
+      const bajo = Number(p.disponible||0) <= Number(p.stockMinimo==null?3:p.stockMinimo);
+      return '<div class="listrow"><div class="row"><div class="grow" style="min-width:0"><b>'+esc(p.nombre)+'</b>'+
+        (variante(p)?'<br><small style="color:var(--muted)">'+esc(variante(p))+'</small>':'')+'</div>'+
+        (bajo?'<span class="tag red">Stock bajo</span>':'<span class="tag green">OK</span>')+'</div>'+
+        '<div style="margin-top:6px;color:var(--muted);font-size:14px">Disponible: <b style="color:var(--text)">'+(p.disponible||0)+'</b>'+
+        (tipo==='online'?' · Apartado: <b style="color:var(--text)">'+(p.apartado||0)+'</b>':'')+
+        ' · Precio: <b style="color:var(--text)">'+money(p.precio)+'</b></div></div>';
+    }).join('')
+    : '<p class="empty">Sin productos en '+NEGOCIO_NOMBRE[tipo]+'.<br>Toca “Alta de producto” para agregar el primero.</p>';
   $('movProducto').innerHTML = items.length
     ? items.map((p,i)=>'<option value="'+i+'">'+esc(p.nombre)+' '+esc(variante(p))+' · disp. '+(p.disponible||0)+'</option>').join('')
-    : '<option value="">Sin productos en esta pestaña</option>';
+    : '<option value="">Sin productos en '+NEGOCIO_NOMBRE[tipo]+'</option>';
 }
-function togglePrecioCons(){
-  const esCons = $('newProdNegocio').value==='consignacion';
-  $('precioConsWrap').classList.toggle('hidden', !esCons);
-  actualizarGanancia();
-}
-function actualizarGanancia(){
-  const venta = Number($('newProdPrecio').value||0), cons = Number($('newProdPrecioCons').value||0);
-  $('gananciaHint').textContent = (venta&&cons) ? 'Ganancia de tu hermano por pieza: '+money(venta-cons) : '';
-}
-$('newProdNegocio').addEventListener('change', togglePrecioCons);
-$('newProdPrecio').addEventListener('input', actualizarGanancia);
-$('newProdPrecioCons').addEventListener('input', actualizarGanancia);
-
 $('altaProductoBtn').addEventListener('click', async ()=>{
-  const negocio = $('newProdNegocio').value;
+  const negocio = invActual;
   const nombre = $('newProdNombre').value.trim();
   const precio = Number($('newProdPrecio').value||0);
-  const precioCons = Number($('newProdPrecioCons').value||0);
   const stock = Math.max(0, Number($('newProdStock').value||0));
   if(!nombre){ toast('Falta el nombre del producto.', true); return; }
   if(precio<=0){ toast('El precio de venta debe ser mayor a cero.', true); return; }
-  if(negocio==='consignacion' && precioCons<=0){ toast('Falta el precio de consignación.', true); return; }
-  if(negocio==='consignacion' && precioCons>=precio){ toast('El precio de venta debe ser mayor al de consignación para que tu hermano gane.', true); return; }
   const datos = { nombre, categoria:$('newProdCategoria').value.trim()||null,
     talla:$('newProdTalla').value.trim()||'', color:$('newProdColor').value.trim()||'',
-    precio, precioConsignacion: negocio==='consignacion'?precioCons:0,
-    consignacion: negocio==='consignacion', activo:true,
+    precio, activo:true,
     stockMinimo: Math.max(0, Number($('newProdMinimo').value||3)) };
-  $('altaProductoBtn').disabled = true;
+  setCargando($('altaProductoBtn'), true, 'Guardando producto…');
   try{
     const prodRef = db.collection(PROD_COL[negocio]).doc();
     const batch = db.batch();
@@ -1089,34 +1082,30 @@ $('altaProductoBtn').addEventListener('click', async ()=>{
     batch.set(db.collection(INV_COL[negocio]).doc(prodRef.id), Object.assign({}, datos, {
       productoId:prodRef.id, disponible:stock, apartado:0, actualizadoEn:FV.serverTimestamp() }));
     await batch.commit();
-    ['newProdNombre','newProdCategoria','newProdTalla','newProdColor','newProdPrecio','newProdPrecioCons'].forEach(id=>$(id).value='');
+    ['newProdNombre','newProdCategoria','newProdTalla','newProdColor','newProdPrecio'].forEach(id=>$(id).value='');
     $('newProdStock').value = 0;
-    cache.inventario[negocio] = null; cache.catalogoFisico = null; cache.catalogoOnline = null; cache.consignacion = null;
-    // Corrección: siempre mostrar la pestaña del negocio dado de alta, refrescada.
-    invActual = negocio;
-    document.querySelectorAll('.invtab').forEach(x=>x.classList.toggle('primary', x.dataset.inv===negocio));
+    cache.inventario[negocio] = null; cache.catalogoFisico = null; cache.catalogoOnline = null;
     await cargarInventario(negocio, true);
+    setInvAccion('existencias');
     const ok = $('altaOk');
-    ok.textContent = '✓ Producto dado de alta: '+nombre+' ('+({online:'Online',fisico:'Tienda física',consignacion:'Consignación'}[negocio])+'). Ya aparece en la lista de arriba.';
+    ok.textContent = '✓ Producto dado de alta: '+nombre+' ('+NEGOCIO_NOMBRE[negocio]+'). Ya aparece en Existencias.';
     ok.classList.remove('hidden');
     clearTimeout(ok._h); ok._h = setTimeout(()=>ok.classList.add('hidden'), 6000);
     toast('Producto dado de alta: '+nombre);
-    $('invList').scrollIntoView({behavior:'smooth', block:'start'});
   }catch(e){ toast(mensajeError(e), true); }
-  finally{ $('altaProductoBtn').disabled = false; }
+  finally{ setCargando($('altaProductoBtn'), false); }
 });
-
 $('movBtn').addEventListener('click', async ()=>{
   const items = cache.inventario[invActual] || [];
   const idx = $('movProducto').value;
-  if(idx==='' || !items[Number(idx)]){ toast('Elige un producto de la pestaña actual.', true); return; }
+  if(idx==='' || !items[Number(idx)]){ toast('Elige un producto de '+NEGOCIO_NOMBRE[invActual]+'.', true); return; }
   const p = items[Number(idx)];
   const tipo = $('movTipo').value;
   let cantidad = Number($('movCantidad').value||0);
   if(!cantidad){ toast('Escribe una cantidad distinta de cero.', true); return; }
   if(tipo==='entrada') cantidad = Math.abs(cantidad);
   if(tipo==='merma') cantidad = -Math.abs(cantidad);
-  $('movBtn').disabled = true;
+  setCargando($('movBtn'), true, 'Guardando movimiento…');
   try{
     const ref = db.collection(INV_COL[invActual]).doc(p.id);
     await db.runTransaction(async tx=>{
@@ -1127,51 +1116,13 @@ $('movBtn').addEventListener('click', async ()=>{
         ultimoMovimiento:{ tipo, cantidad, motivo:$('movMotivo').value.trim()||null, por:usuario.nombre, fechaDia:hoyDia() } });
     });
     toast('Movimiento registrado en '+p.nombre);
-    cache.inventario[invActual] = null; cache.catalogoFisico = null; cache.catalogoOnline = null; cache.consignacion = null;
-    cargarInventario(invActual, true);
+    cache.inventario[invActual] = null; cache.catalogoFisico = null; cache.catalogoOnline = null;
+    await cargarInventario(invActual, true);
+    setInvAccion('existencias');
   }catch(e){ toast(mensajeError(e), true); }
-  finally{ $('movBtn').disabled = false; }
+  finally{ setCargando($('movBtn'), false); }
 });
 
-/* ============ Consignación y liquidaciones ============ */
-async function cargarConsignacion(forzar){
-  try{
-    const [stockSnap, liqSnap, pagSnap] = await Promise.all([
-      db.collection('inventario_consignacion').limit(100).get(),
-      db.collection('liquidaciones').where('estado','==','pendiente').limit(20).get(),
-      db.collection('liquidaciones').where('estado','==','pagado').limit(20).get()
-    ]);
-    const stock = []; stockSnap.forEach(doc=>stock.push(Object.assign({id:doc.id}, doc.data())));
-    let piezas = 0, valorCons = 0;
-    stock.forEach(p=>{ piezas += Number(p.disponible||0); valorCons += Number(p.disponible||0)*Number(p.precioConsignacion||0); });
-    const pendientes = []; let montoPend = 0;
-    liqSnap.forEach(doc=>{ const d=doc.data(); pendientes.push(Object.assign({id:doc.id}, d)); montoPend += Number(d.totalConsignacion||0); });
-    let montoPag = 0; pagSnap.forEach(doc=>{ montoPag += Number(doc.data().totalConsignacion||0); });
-    $('consCards').innerHTML =
-      '<div class="card"><div class="label">Por liquidar</div><div class="big">'+money(montoPend)+'</div><div class="note">'+pendientes.length+' liquidaciones pendientes</div></div>'+
-      '<div class="card"><div class="label">Liquidado (últimas 20)</div><div class="big">'+money(montoPag)+'</div><div class="note">'+pagSnap.size+' pagos registrados</div></div>'+
-      '<div class="card"><div class="label">En tienda sin vender</div><div class="big">'+piezas+' piezas</div><div class="note">Valor consignación '+money(valorCons)+'</div></div>';
-    $('consStock').innerHTML = stock.length ? tabla(['Producto','Disponible','Consignación','Venta tienda','Ganancia'],
-      stock.map(p=>'<tr><td><b>'+esc(p.nombre)+'</b><br><small style="color:var(--muted)">'+esc(variante(p))+'</small></td><td>'+(p.disponible||0)+'</td><td>'+money(p.precioConsignacion)+'</td><td>'+money(p.precio)+'</td><td>'+money(Number(p.precio||0)-Number(p.precioConsignacion||0))+'</td></tr>').join(''))
-      : '<p class="empty">Sin producto en consignación. Da de alta en Inventario → Consignación en tienda.</p>';
-    $('liqList').innerHTML = pendientes.length ? tabla(['Producto','Venta','Consignación','Venta tienda','Ganancia','Estado',''],
-      pendientes.map(l=>'<tr><td><b>'+esc(l.nombre)+'</b> x'+l.cantidad+'<br><small style="color:var(--muted)">'+esc(variante(l))+'</small></td><td>'+esc(l.folioVenta||'')+'<br><small style="color:var(--muted)">'+esc(l.fechaDia||'')+'</small></td>'+
-        '<td>'+money(l.totalConsignacion)+'</td><td>'+money(l.totalVenta)+'</td><td>'+money(l.totalGanancia)+'</td><td>'+tagEstado(l.estado)+'</td>'+
-        '<td>'+(usuario.rol==='admin' ? '<button class="btn small" onclick="marcarLiquidada(\''+l.id+'\')">Marcar pagada</button>' : '')+'</td></tr>').join(''))
-      : '<p class="empty">Nada pendiente de liquidar</p>';
-  }catch(e){ $('liqList').innerHTML = '<p class="empty">'+esc(mensajeError(e))+'</p>'; }
-}
-async function marcarLiquidada(id){
-  const metodo = prompt('¿Cómo te pagó? (efectivo, transferencia…)', 'efectivo');
-  if(metodo===null) return;
-  try{
-    await db.collection('liquidaciones').doc(id).update({
-      estado:'pagado', fechaPago:hoyDia(), metodoPago:metodo||'efectivo',
-      pagadoPor:usuario.nombre, actualizadoEn:FV.serverTimestamp() });
-    toast('Liquidación marcada como pagada.');
-    cargarConsignacion(true);
-  }catch(e){ toast(mensajeError(e), true); }
-}
 
 /* ============ Historial ============ */
 window._histDocs = {};
@@ -1195,9 +1146,9 @@ function renderHistorial(docs, nota){
     docs.map(d=>{
       window._histDocs[d.folio] = d;
       const acciones = '<button class="btn small" onclick="verTicketHistorial(\''+esc(d.folio)+'\')">Ver ticket</button>' +
-        (d.negocio==='online' ? ' <button class="btn small" onclick="registrarAbono(\''+esc(d.folio)+'\')">Abono</button>' : '');
+        (d.negocio==='online' ? ' <button class="btn small" onclick="registrarAbono(\''+esc(d.folio)+'\',this)">Abono</button>' : '');
       const estado = d.negocio==='online'
-        ? '<select style="min-height:44px;padding:6px" onchange="cambiarEstadoPedido(\''+esc(d.folio)+'\',this.value)">'+
+        ? '<select style="min-height:44px;padding:6px" onchange="cambiarEstadoPedido(\''+esc(d.folio)+'\',this.value,this)">'+
           Object.keys(ESTADOS).filter(e=>['nuevo','en_diseno','produccion','listo','entregado','cancelado'].includes(e))
             .map(e=>'<option value="'+e+'"'+(d.estado===e?' selected':'')+'>'+ESTADOS[e]+'</option>').join('')+'</select>'
         : tagEstado(d.estado);
@@ -1240,7 +1191,8 @@ $('histSearchBtn').addEventListener('click', async ()=>{
     renderHistorial(docs, 'Resultado de búsqueda específica: solo se consultó lo que coincide.');
   }catch(e){ $('histList').innerHTML = '<p class="empty">'+esc(mensajeError(e))+'</p>'; }
 });
-async function cambiarEstadoPedido(folio, nuevoEstado){
+async function cambiarEstadoPedido(folio, nuevoEstado, sel){
+  if(sel) sel.disabled = true;
   try{
     await db.runTransaction(async tx=>{
       const ref = db.collection('pedidos_online').doc(folio);
@@ -1276,13 +1228,15 @@ async function cambiarEstadoPedido(folio, nuevoEstado){
     cache.catalogoOnline = null;
     cargarHistorialDia($('histDate').value || hoyDia());
   }catch(e){ toast(mensajeError(e), true); cargarHistorialDia($('histDate').value || hoyDia()); }
+  finally{ if(sel) sel.disabled = false; }
 }
-async function registrarAbono(folio){
+async function registrarAbono(folio, btn){
   const montoTxt = prompt('Monto del abono para '+folio+':');
   if(montoTxt===null) return;
   const monto = Number(montoTxt);
   if(!monto || monto<=0){ toast('Escribe un monto válido.', true); return; }
   const hoy = hoyDia();
+  setCargando(btn, true, 'Guardando…');
   try{
     await db.runTransaction(async tx=>{
       const ref = db.collection('pedidos_online').doc(folio);
@@ -1299,6 +1253,7 @@ async function registrarAbono(folio){
     toast('Abono registrado en '+folio+': '+money(monto));
     cargarHistorialDia($('histDate').value || hoyDia());
   }catch(e){ toast(mensajeError(e), true); }
+  finally{ setCargando(btn, false); }
 }
 
 /* ============ Corte ocasional ============ */
@@ -1330,7 +1285,7 @@ async function cargarCortes(forzar){
         : 'Anticipos '+money(totales.anticipos)+' · Saldos cobrados '+money(totales.saldosCobrados);
       cards.push('<div class="card"><div class="label">'+(negocio==='fisico'?'Tienda física':'Online')+' · desde el último corte</div>'+
         '<div class="big">'+money(totales.ventas)+'</div><div class="note">'+totales.transacciones+' movimientos<br>'+detalle+'</div>'+
-        '<div style="height:10px"></div><button class="btn primary" onclick="generarCorte(\''+negocio+'\')">Hacer corte '+(negocio==='fisico'?'físico':'online')+'</button></div>');
+        '<div style="height:10px"></div><button class="btn primary" onclick="generarCorte(\''+negocio+'\',this)">Hacer corte '+(negocio==='fisico'?'físico':'online')+'</button></div>');
     }
     $('corteCards').innerHTML = cards.join('');
     const consultas = negocios.map(n=>db.collection(n==='fisico'?'cortes_fisico':'cortes_online').orderBy('creadoEn','desc').limit(10).get());
@@ -1343,10 +1298,11 @@ async function cargarCortes(forzar){
       : '<p class="empty">Todavía no hay cortes. Se hacen cuando ustedes quieran, sin fecha fija.</p>';
   }catch(e){ $('corteCards').innerHTML = '<div class="card"><p class="empty">'+esc(mensajeError(e))+'</p></div>'; }
 }
-async function generarCorte(negocio){
+async function generarCorte(negocio, btn){
   const datos = window._corteDatos[negocio];
   if(!datos){ toast('Primero actualiza el corte.', true); return; }
   if(!confirm('¿Generar el corte '+(negocio==='fisico'?'físico':'online')+' por '+money(datos.totales.ventas)+'? El siguiente empieza desde cero.')) return;
+  setCargando(btn, true, 'Generando corte…');
   try{
     const batch = db.batch();
     const corte = Object.assign({}, datos.totales, { negocio, hasta:hoyDia(),
@@ -1361,6 +1317,7 @@ async function generarCorte(negocio){
     toast('Corte generado. El siguiente empieza desde cero.');
     cargarCortes(true);
   }catch(e){ toast(mensajeError(e), true); }
+  finally{ setCargando(btn, false); }
 }
 
 
@@ -1423,7 +1380,7 @@ $('crearUsuarioBtn').addEventListener('click', async ()=>{
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo)){ toast('Ese correo no tiene formato válido.', true); return; }
   if(pass.length<6){ toast('La contraseña temporal debe tener mínimo 6 caracteres.', true); return; }
   if(!['fisico','online'].includes(rol)){ toast('El rol solo puede ser tienda física u online.', true); return; }
-  $('crearUsuarioBtn').disabled = true;
+  setCargando($('crearUsuarioBtn'), true, 'Creando usuario…');
   let secundaria = null;
   try{
     // Segunda instancia para no cerrar la sesión del admin.
@@ -1448,7 +1405,7 @@ $('crearUsuarioBtn').addEventListener('click', async ()=>{
           c.includes('weak-password') ? 'Contraseña muy débil: mínimo 6 caracteres.' : mensajeError(e), true);
   }finally{
     if(secundaria){ try{ await secundaria.delete(); }catch(_){} }
-    $('crearUsuarioBtn').disabled = false;
+    setCargando($('crearUsuarioBtn'), false);
   }
 });
 
