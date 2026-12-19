@@ -99,9 +99,10 @@
   .empty{color:var(--muted);text-align:center;padding:28px 10px;line-height:1.5}
   .searchresults{margin-top:8px;display:grid;gap:8px}
   .clienthit{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;text-align:left;color:var(--text);width:100%;min-height:50px}
-  #loginView{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;background:#fff}
-  #loginView .card{width:100%;max-width:400px;border:none;padding:8px}
-  #loginView .brand{font-size:42px;text-align:center}
+  #loginView,#passView{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;background:#fff}
+  #loginView .card,#passView .card{width:100%;max-width:400px;border:none;padding:8px}
+  .linkbtn{background:none;border:none;color:var(--blue);font-size:15px;font-weight:600;cursor:pointer;padding:10px 4px;min-height:44px;text-decoration:underline}
+  #loginView .brand,#passView .brand{font-size:42px;text-align:center}
   .hidden{display:none!important}
   details{margin-top:14px}summary{cursor:pointer;font-weight:600;padding:10px 0;min-height:44px}
   /* Gráficas ligeras */
@@ -198,8 +199,32 @@
     <input id="loginPass" type="password" autocomplete="current-password" placeholder="••••••••">
     <div style="height:14px"></div>
     <button class="btn primary" id="loginBtn" style="width:100%">Entrar</button>
+    <div style="text-align:center"><button class="linkbtn" id="olvideBtn" type="button">Olvidé mi contraseña</button></div>
     <p class="hint" id="loginError" style="color:var(--red);font-weight:600;margin-top:12px"></p>
+    <p class="hint hidden" id="loginOk" style="background:#e6f4ea;color:#0d652d;border:1px solid #a8dab5;border-radius:12px;padding:12px 14px;font-weight:700"></p>
     
+  </div>
+</div>
+
+<!-- ESTABLECER CONTRASEÑA (obligatoria al primer ingreso o tras restablecer) -->
+<div id="passView" class="hidden">
+  <div class="card">
+    <img class="logoimg login" src="image.png" alt="Vir~Us Urban" onerror="this.style.display='none';document.getElementById('passBrandText').style.display='block'">
+    <div class="brand" id="passBrandText" style="display:none">Vir~Us Urban</div>
+    <h2 style="text-align:center;margin-top:14px">Establece tu contraseña</h2>
+    <p class="hint" id="passHint" style="text-align:center">Antes de entrar, crea tu contraseña personal. La temporal que te dieron deja de servir.</p>
+    <div id="passActualWrap" class="hidden">
+      <label>Contraseña actual (la temporal o la que usabas)</label>
+      <input id="passActual" type="password" autocomplete="current-password" placeholder="••••••••">
+    </div>
+    <label>Nueva contraseña</label>
+    <input id="passNueva" type="password" autocomplete="new-password" placeholder="Mínimo 6 caracteres">
+    <label>Confirma tu nueva contraseña</label>
+    <input id="passConfirmar" type="password" autocomplete="new-password" placeholder="Escríbela otra vez">
+    <div style="height:14px"></div>
+    <button class="btn primary" id="guardarPassBtn" style="width:100%">Guardar y entrar</button>
+    <p class="hint" id="passError" style="color:var(--red);font-weight:600;margin-top:12px"></p>
+    <div style="text-align:center"><button class="linkbtn" id="passLogoutBtn" type="button">Cerrar sesión</button></div>
   </div>
 </div>
 
@@ -428,7 +453,7 @@
 
   <section class="screen" id="screen-usuarios">
     <h2>Usuarios</h2>
-    <p class="hint">Solo tú como admin puedes crear usuarios. El rol solo puede ser tienda física u online; admin hay uno solo.</p>
+    <p class="hint">Solo tú como admin puedes crear usuarios. El rol solo puede ser tienda física u online; admin hay uno solo. Al crear un usuario le pones una contraseña temporal: en su primer ingreso la app le pedirá establecer su contraseña personal antes de entrar.</p>
     <div class="card">
       <div class="label">Registrar usuario nuevo</div>
       <label>Nombre *</label><input id="newUserNombre" placeholder="Ej. Hermano">
@@ -448,7 +473,7 @@
       <div class="row"><span class="label grow">Usuarios registrados</span>
       <button class="btn small" onclick="cargarUsuarios(true)">Actualizar</button></div>
       <div id="usuariosList"><p class="empty">Cargando…</p></div>
-      <p class="hint" style="margin-top:12px">Desactivar un usuario le bloquea el acceso a la app de inmediato.</p>
+      <p class="hint" style="margin-top:12px">Desactivar un usuario le bloquea el acceso a la app de inmediato. <b>Restablecer contraseña:</b> la próxima vez que esa persona abra la app o inicie sesión, tendrá que establecer una contraseña nueva antes de entrar. El correo de recuperación solo llega si el correo es real; los correos tipo @virusurban.com no reciben correos, así que si quieres recuperación por correo, usa correos reales. El flujo de contraseña temporal funciona aunque el correo no sea real.</p>
     </div>
   </section>
 </main>
@@ -521,6 +546,8 @@ function mensajeError(e){
   if (c.includes('auth/invalid-credential') || c.includes('auth/wrong-password') || c.includes('auth/user-not-found')) return 'Correo o contraseña incorrectos.';
   if (c.includes('auth/too-many-requests')) return 'Demasiados intentos. Espera unos minutos.';
   if (c.includes('auth/invalid-email')) return 'Ese correo no tiene formato válido.';
+  if (c.includes('auth/weak-password')) return 'Contraseña muy débil: mínimo 6 caracteres.';
+  if (c.includes('auth/requires-recent-login')) return 'Por seguridad, escribe tu contraseña actual para poder cambiarla.';
   return (e && e.message) || 'Algo salió mal. Inténtalo de nuevo.';
 }
 function setCargando(btn, on, texto){
@@ -554,8 +581,25 @@ function tagEstado(e){
 function variante(p){ return [p.talla,p.color].filter(Boolean).join(' · '); }
 
 /* ============ Login y roles ============ */
+function entrarApp(){
+  $('loginView').classList.add('hidden'); $('passView').classList.add('hidden'); $('appView').classList.remove('hidden');
+  const rolTxt = {admin:'Admin',fisico:'Tienda física',online:'Online'}[usuario.rol];
+  $('headUserName').textContent = usuario.nombre;
+  $('headUserRole').textContent = rolTxt;
+  $('drawerUser').innerHTML = '<b style="color:var(--text)">'+esc(usuario.nombre)+'</b> · '+esc(rolTxt)+'<br>'+esc(usuario.correo);
+  aplicarRoles();
+  go('dashboard');
+}
+function mostrarEstablecerPassword(){
+  // Pantalla obligatoria: sin entrar a la app hasta establecer contraseña. Solo cerrar sesión.
+  $('loginView').classList.add('hidden'); $('appView').classList.add('hidden'); $('passView').classList.remove('hidden');
+  $('passError').textContent = '';
+  $('passNueva').value = ''; $('passConfirmar').value = ''; $('passActual').value = '';
+  $('passActualWrap').classList.add('hidden');
+  $('passHint').textContent = 'Hola '+(usuario.nombre||'')+', antes de entrar establece tu contraseña personal. La temporal que te dieron deja de servir.';
+}
 auth.onAuthStateChanged(async user=>{
-  if(!user){ usuario=null; $('loginView').classList.remove('hidden'); $('appView').classList.add('hidden'); return; }
+  if(!user){ usuario=null; $('passView').classList.add('hidden'); $('loginView').classList.remove('hidden'); $('appView').classList.add('hidden'); return; }
   try{
     const doc = await db.collection('usuarios').doc(user.uid).get();
     if(!doc.exists){
@@ -572,14 +616,70 @@ auth.onAuthStateChanged(async user=>{
       $('loginError').textContent = 'Tu rol no es válido: '+usuario.rol;
       await auth.signOut(); return;
     }
-    $('loginView').classList.add('hidden'); $('appView').classList.remove('hidden');
-    const rolTxt = {admin:'Admin',fisico:'Tienda física',online:'Online'}[usuario.rol];
-    $('headUserName').textContent = usuario.nombre;
-    $('headUserRole').textContent = rolTxt;
-    $('drawerUser').innerHTML = '<b style="color:var(--text)">'+esc(usuario.nombre)+'</b> · '+esc(rolTxt)+'<br>'+esc(usuario.correo);
-    aplicarRoles();
-    go('dashboard');
+    // Se verifica al cargar la sesión (login o app reabierta/recargada con sesión abierta).
+    if(d.debeCambiarPassword===true){ mostrarEstablecerPassword(); return; }
+    entrarApp();
   }catch(e){ $('loginError').textContent = mensajeError(e); }
+});
+$('guardarPassBtn').addEventListener('click', async ()=>{
+  const nueva = $('passNueva').value, confirmar = $('passConfirmar').value;
+  if(nueva.length<6){ $('passError').textContent='Tu contraseña debe tener mínimo 6 caracteres.'; return; }
+  if(nueva!==confirmar){ $('passError').textContent='Las contraseñas no coinciden. Escríbelas igual.'; return; }
+  if(!auth.currentUser){ $('passError').textContent='Tu sesión se cerró. Vuelve a iniciar sesión.'; return; }
+  setCargando($('guardarPassBtn'), true, 'Guardando…'); $('passError').textContent='';
+  try{
+    try{
+      await auth.currentUser.updatePassword(nueva);
+    }catch(e){
+      if(((e&&e.code)||'').includes('auth/requires-recent-login')){
+        // Sesión vieja (ej. admin restableció con la app ya abierta): reautenticar con la actual.
+        const actual = $('passActual').value;
+        if(!actual){
+          $('passActualWrap').classList.remove('hidden');
+          $('passError').textContent='Por seguridad, escribe tu contraseña actual (la temporal o la que usabas) y vuelve a tocar Guardar.';
+          return;
+        }
+        const cred = firebase.auth.EmailAuthProvider.credential(auth.currentUser.email, actual);
+        await auth.currentUser.reauthenticateWithCredential(cred);
+        await auth.currentUser.updatePassword(nueva);
+      } else throw e;
+    }
+    let banderaApagada = true;
+    try{
+      await db.collection('usuarios').doc(auth.currentUser.uid).update({ debeCambiarPassword:false, actualizadoEn:FV.serverTimestamp() });
+    }catch(e){
+      // Si las reglas de Firestore aún no permiten apagar la propia bandera, no atrapar al usuario:
+      // su contraseña ya cambió; entra igual y la pantalla se repetirá hasta actualizar las reglas.
+      if(!((e&&e.code)||'').includes('permission-denied')) throw e;
+      banderaApagada = false;
+    }
+    $('passNueva').value=''; $('passConfirmar').value=''; $('passActual').value='';
+    entrarApp();
+    toast(banderaApagada
+      ? 'Contraseña establecida. Ya entraste con tu contraseña personal.'
+      : 'Contraseña establecida y ya entraste. Aviso para Brandon: falta el ajuste de reglas de Firestore para que esta pantalla no se repita al volver a abrir la app.', !banderaApagada);
+  }catch(e){ $('passError').textContent = mensajeError(e); }
+  finally{ setCargando($('guardarPassBtn'), false); }
+});
+$('passConfirmar').addEventListener('keydown', e=>{ if(e.key==='Enter') $('guardarPassBtn').click(); });
+$('passLogoutBtn').addEventListener('click', ()=>auth.signOut());
+$('olvideBtn').addEventListener('click', async ()=>{
+  const email = $('loginEmail').value.trim();
+  $('loginOk').classList.add('hidden');
+  if(!email){ $('loginError').textContent='Escribe tu correo arriba y vuelve a tocar “Olvidé mi contraseña”.'; $('loginEmail').focus(); return; }
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ $('loginError').textContent='Ese correo no tiene formato válido.'; return; }
+  setCargando($('olvideBtn'), true, 'Enviando…'); $('loginError').textContent='';
+  try{
+    await auth.sendPasswordResetEmail(email);
+    $('loginOk').textContent='Si ese correo tiene cuenta y es un correo real, te llegará un enlace para restablecer tu contraseña. Ojo: correos tipo @virusurban.com no reciben correos; en ese caso pídele a Brandon que te restablezca la contraseña.';
+    $('loginOk').classList.remove('hidden');
+  }catch(e){
+    const c = (e&&e.code)||'';
+    if(c.includes('auth/user-not-found')){
+      $('loginOk').textContent='Si ese correo tiene cuenta y es un correo real, te llegará un enlace para restablecer tu contraseña. Ojo: correos tipo @virusurban.com no reciben correos; en ese caso pídele a Brandon que te restablezca la contraseña.';
+      $('loginOk').classList.remove('hidden');
+    } else $('loginError').textContent = mensajeError(e);
+  }finally{ setCargando($('olvideBtn'), false); }
 });
 $('loginBtn').addEventListener('click', async ()=>{
   const email = $('loginEmail').value.trim(), pass = $('loginPass').value;
@@ -1435,13 +1535,15 @@ function renderUsuarios(){
           '<div class="ic-sub"><b>Admin único, protegido:</b> no se puede cambiar ni desactivar.</div></div>';
       }
       return '<div class="itemcard"><div class="ic-head"><div class="ic-title">'+esc(u.nombre||'')+'</div>'+
-        (activo?'<span class="tag green">Activo</span>':'<span class="tag red">Desactivado</span>')+'</div>'+
+        (activo?'<span class="tag green">Activo</span>':'<span class="tag red">Desactivado</span>')+
+        (u.debeCambiarPassword===true?'<span class="tag amber">Debe establecer contraseña</span>':'')+'</div>'+
         '<div class="ic-sub">'+esc(u.correo||'')+'</div>'+
         '<label>Rol</label>'+
         '<div class="ic-row" style="margin-top:0"><select aria-label="Rol de '+esc(u.nombre||'')+'" onchange="cambiarRolUsuario(\''+u.id+'\',this.value)">'+
           '<option value="fisico"'+(rol==='fisico'?' selected':'')+'>Tienda física</option>'+
           '<option value="online"'+(rol==='online'?' selected':'')+'>Online</option></select>'+
-        '<button class="btn '+(activo?'':'primary')+'" onclick="toggleActivoUsuario(\''+u.id+'\','+(!activo)+')">'+(activo?'Desactivar':'Activar')+'</button></div></div>';
+        '<button class="btn '+(activo?'':'primary')+'" onclick="toggleActivoUsuario(\''+u.id+'\','+(!activo)+')">'+(activo?'Desactivar':'Activar')+'</button></div>'+
+        '<div class="ic-row"><button class="btn" style="flex:1" onclick="restablecerPasswordUsuario(\''+u.id+'\',this)">Restablecer contraseña</button></div></div>';
     }).join('');
 }
 async function cambiarRolUsuario(uid, rol){
@@ -1458,6 +1560,22 @@ async function toggleActivoUsuario(uid, activar){
     toast(activar ? 'Usuario activado.' : 'Usuario desactivado: ya no puede entrar a la app.');
     cacheUsuarios = null; cargarUsuarios(true);
   }catch(e){ toast(mensajeError(e), true); }
+}
+async function restablecerPasswordUsuario(uid, btn){
+  const u = (cacheUsuarios||[]).find(x=>x.id===uid);
+  if(!u || String(u.rol||'').toLowerCase()==='admin') return;
+  const nombre = u.nombre || u.correo || 'este usuario';
+  if(!confirm('Restablecer la contraseña de '+nombre+'?\n\nLa próxima vez que abra la app o inicie sesión, antes de entrar tendrá que establecer una contraseña nueva. Su contraseña actual le servirá solo para ese ingreso.')) return;
+  setCargando(btn, true, 'Restableciendo…');
+  try{
+    await db.collection('usuarios').doc(uid).update({ debeCambiarPassword:true, actualizadoEn:FV.serverTimestamp() });
+    let correoOk = true;
+    try{ await auth.sendPasswordResetEmail(u.correo); }catch(_){ correoOk = false; }
+    toast('Contraseña restablecida para '+nombre+': al abrir la app o iniciar sesión tendrá que establecer una nueva antes de entrar.'+
+      (correoOk ? ' También se intentó enviar el correo de recuperación (solo llega si su correo es real).' : ' El correo de recuperación no se pudo enviar; no importa, el aviso le saldrá en la app.'));
+    cacheUsuarios = null; cargarUsuarios(true);
+  }catch(e){ toast(mensajeError(e), true); }
+  finally{ setCargando(btn, false); }
 }
 $('crearUsuarioBtn').addEventListener('click', async ()=>{
   if(usuario.rol!=='admin'){ toast('Solo el admin puede crear usuarios.', true); return; }
@@ -1478,11 +1596,11 @@ $('crearUsuarioBtn').addEventListener('click', async ()=>{
     const uid = cred.user.uid;
     await secundaria.auth().signOut();
     await db.collection('usuarios').doc(uid).set({
-      nombre, correo, rol, activo:true,
+      nombre, correo, rol, activo:true, debeCambiarPassword:true,
       creadoPor:usuario.uid, creadoEn:FV.serverTimestamp(), actualizadoEn:FV.serverTimestamp()
     });
     const ok = $('usuarioOk');
-    ok.textContent = '✓ Usuario creado: '+nombre+' ('+(rol==='fisico'?'tienda física':'online')+'). Pásale su correo y contraseña temporal.';
+    ok.textContent = '✓ Usuario creado: '+nombre+' ('+(rol==='fisico'?'tienda física':'online')+'). Pásale su correo y contraseña temporal: en su primer ingreso la app le pedirá establecer su contraseña personal.';
     ok.classList.remove('hidden');
     clearTimeout(ok._h); ok._h = setTimeout(()=>ok.classList.add('hidden'), 8000);
     toast('Usuario creado: '+nombre);
