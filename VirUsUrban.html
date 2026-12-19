@@ -576,9 +576,7 @@
     <div class="modal-head" id="ticketModalHead">✓ Venta cobrada</div>
     <div id="ticketModalBody"></div>
     <div class="modal-actions">
-      <button class="btn whatsapp full" id="ticketWhatsBtn" onclick="enviarTicketWhatsApp()">Enviar por WhatsApp</button>
-      <button class="btn primary" id="ticketPdfBtn" onclick="compartirTicketPDF(this)">Compartir PDF</button>
-      <button class="btn" onclick="imprimirTicket()">Imprimir</button>
+      <button class="btn whatsapp full" id="ticketWhatsBtn" onclick="compartirTicketPDF(this)">Enviar ticket por WhatsApp (PDF)</button>
       <button class="btn primary full" id="ticketModalNuevaBtn" onclick="nuevaVenta()">Guardar ticket y nueva venta</button>
       <button class="btn full" onclick="cerrarTicketModal()">Guardar ticket y cerrar</button>
     </div>
@@ -871,10 +869,9 @@ function mostrarTicket(t, contenedorId){
   $('ticketModalHead').textContent = '✓ '+(t.tipo==='apartado'?'Apartado':t.negocio==='online'?'Pedido':'Venta')+' '+(t.folio||'')+' · Total '+money(t.total)+(t.tipo==='apartado'?' · Saldo '+money(t.saldo):'');
   $('ticketModalBody').innerHTML = ticketHtml(t);
   $('ticketModalNuevaBtn').textContent = t.tipo==='apartado' ? 'Guardar ticket y nuevo apartado' : t.negocio==='online' ? 'Guardar comprobante y cerrar' : 'Guardar ticket y nueva venta';
-  const telTicket = normTelefono(t.clienteTelefono||'');
-  $('ticketWhatsBtn').disabled = telTicket.length!==10;
-  $('ticketWhatsBtn').textContent = telTicket.length===10 ? 'Enviar por WhatsApp al '+telTicket : 'Enviar por WhatsApp';
-  $('ticketWhatsHint').textContent = telTicket.length===10 ? 'Se abre WhatsApp con el ticket listo: solo dale enviar.' : 'Para enviar por WhatsApp, la venta necesita cliente con teléfono de 10 dígitos.';
+  $('ticketWhatsBtn').disabled = false;
+  $('ticketWhatsBtn').textContent = 'Enviar ticket por WhatsApp (PDF)';
+  $('ticketWhatsHint').textContent = 'Se abre el compartir del teléfono con el PDF adjunto y el texto "Ticket de compra": elige WhatsApp y el contacto.';
   $('ticketModalOverlay').classList.add('open');
   document.body.style.overflow = 'hidden';
 }
@@ -900,17 +897,11 @@ function textoTicket(t){
      : t.metodoPago ? '\nPago: '+t.metodoPago+(t.pagaCon?' · Pagó con '+money(t.pagaCon)+' · Cambio '+money(t.cambio||0):'') : '')+
     '\n'+(t.mensaje||MENSAJE_TICKET)+'\n¡Gracias por tu compra!';
 }
-function enviarTicketWhatsApp(){
-  const t = ticketActual; if(!t) return;
-  const tel = normTelefono(t.clienteTelefono||'');
-  if(tel.length!==10){ toast('Esta venta no tiene cliente con teléfono de 10 dígitos para enviarle el ticket.', true); return; }
-  window.open('https://wa.me/52'+tel+'?text='+encodeURIComponent(textoTicket(t)),'_blank','noopener');
-}
 async function compartirTicketPDF(btn){
   const t = ticketActual; if(!t) return;
   setCargando(btn, true, 'Generando PDF…');
   try{
-    if(!window.jspdf || !window.jspdf.jsPDF) throw new Error('No cargó el generador de PDF. Revisa tu conexión o usa Imprimir.');
+    if(!window.jspdf || !window.jspdf.jsPDF) throw new Error('No cargó el generador de PDF. Revisa tu conexión e inténtalo otra vez.');
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF({unit:'mm', format:[80,200]});
     let y = 12;
@@ -944,11 +935,11 @@ async function compartirTicketPDF(btn){
     const blob = doc.output('blob');
     const archivo = new File([blob], nombreArchivo, {type:'application/pdf'});
     if(navigator.canShare && navigator.canShare({files:[archivo]})){
-      await navigator.share({files:[archivo], title:'Ticket '+(t.folio||''), text:textoTicket(t)});
-      toast('PDF listo para compartir.');
+      await navigator.share({files:[archivo], title:'Ticket de compra', text:'Ticket de compra'});
+      toast('Elige WhatsApp y el contacto para enviar el PDF.');
     } else {
       doc.save(nombreArchivo);
-      toast('PDF descargado: '+nombreArchivo);
+      toast('Este navegador no puede compartir archivos: PDF descargado ('+nombreArchivo+'). Adjúntalo en WhatsApp.');
     }
   }catch(e){
     if(e && e.name==='AbortError') return;
@@ -957,7 +948,6 @@ async function compartirTicketPDF(btn){
 }
 async function compartirTicket(){ return compartirTicketPDF(null); }
 $('ticketModalOverlay').addEventListener('click', e=>{ if(e.target.id==='ticketModalOverlay') cerrarTicketModal(); });
-function imprimirTicket(){ window.print(); }
 
 /* ============ Inicio ============ */
 async function cargarDashboard(forzar){
@@ -1991,13 +1981,19 @@ document.addEventListener('input', e=>{ if(e.target && e.target.id==='apartSearc
 const CAMPOS_CORTE = ['ventas','transacciones','efectivo','tarjeta','transferencia','mixto','anticipos','saldosCobrados'];
 window._corteDatos = {};
 async function datosCorte(negocio){
-  const snap = await db.collection('resumenes')
-    .where(firebase.firestore.FieldPath.documentId(), '>=', negocio+'_')
-    .where(firebase.firestore.FieldPath.documentId(), '<', negocio+'_\uf8ff')
-    .limit(100).get();
+  // Lecturas por documento (últimos 90 días): la consulta por rango de ids
+  // la bloquean las reglas para fisico/online; el get por id sí pasa.
+  const refs = [];
+  for(let i=0;i<90;i++){
+    const f = new Date(); f.setDate(f.getDate()-i);
+    const dia = f.getFullYear()+'-'+String(f.getMonth()+1).padStart(2,'0')+'-'+String(f.getDate()).padStart(2,'0');
+    refs.push(db.collection('resumenes').doc(negocio+'_'+dia));
+  }
+  const snaps = await Promise.all(refs.map(r=>r.get()));
   const totales = {}; CAMPOS_CORTE.forEach(c=>totales[c]=0);
   const docs = [];
-  snap.forEach(doc=>{
+  snaps.forEach(doc=>{
+    if(!doc.exists) return;
     const d = doc.data(); docs.push({id:doc.id, data:d});
     CAMPOS_CORTE.forEach(c=>{ totales[c] += Number(d[c]||0) - Number(d[c+'Cortado']||0); });
   });
