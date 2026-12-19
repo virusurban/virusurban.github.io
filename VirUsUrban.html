@@ -51,6 +51,9 @@
   .btn:active{transform:scale(.97)}
   .btn.primary{background:#111;color:#fff;border-color:#111;font-weight:700}
   .btn.red{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+  .btn.danger{background:#fff;color:var(--red);border-color:#e8a09a;font-weight:700}
+  .btn.whatsapp{background:#128c4a;border-color:#128c4a;color:#fff;font-weight:800}
+  .btn:disabled{cursor:not-allowed}
   .btn.small{padding:8px 13px;font-size:14px;min-height:44px}
   .btn:disabled{opacity:.45;cursor:wait}
   main{max-width:980px;margin:0 auto;padding:18px 14px 40px}
@@ -245,7 +248,7 @@
       <input id="passActual" type="password" autocomplete="current-password" placeholder="••••••••">
     </div>
     <label>Nueva contraseña</label>
-    <input id="passNueva" type="password" autocomplete="new-password" placeholder="Mínimo 6 caracteres">
+    <input id="passNueva" type="password" autocomplete="new-password" placeholder="Mínimo 8 caracteres">
     <label>Confirma tu nueva contraseña</label>
     <input id="passConfirmar" type="password" autocomplete="new-password" placeholder="Escríbela otra vez">
     <div style="height:14px"></div>
@@ -276,7 +279,7 @@
     <button data-screen="venta" data-roles="admin fisico">Venta física</button>
     <button data-screen="apartados" data-roles="admin fisico">Apartados</button>
     <button data-screen="pedido" data-roles="admin online">Pedido online</button>
-    <button data-screen="clientes" data-roles="admin online">Clientes</button>
+    <button data-screen="clientes" data-roles="admin fisico online">Clientes</button>
     <button data-screen="inventario">Inventario</button>
     <button data-screen="historial">Historial</button>
     <button data-screen="corte">Corte</button>
@@ -327,12 +330,13 @@
       <div class="card">
         <div class="label">Ticket en curso</div>
         <div id="cartList"><p class="empty">Agrega productos</p></div>
-        <details><summary>Cliente (opcional)</summary>
+        <label>Cliente (opcional, para enviarle el ticket)</label>
+        <input id="ventaClienteBuscar" placeholder="Buscar cliente por nombre o teléfono…">
+        <div class="searchresults" id="ventaClienteResults"></div>
         <label>Nombre</label>
         <input id="ventaCliente" placeholder="Nombre, si aplica">
-        <label>Teléfono</label>
+        <label>Teléfono / WhatsApp</label>
         <input id="ventaTelefono" inputmode="tel" placeholder="10 dígitos">
-        </details>
         <label>Método de pago</label>
         <select id="payMethod"><option value="efectivo">Efectivo</option><option value="tarjeta">Tarjeta</option><option value="transferencia">Transferencia</option><option value="mixto">Mixto</option></select>
         <label>Paga con</label>
@@ -423,16 +427,35 @@
   </section>
 
   <section class="screen" id="screen-clientes">
-    <h2>Clientes online</h2>
-    
-    <div class="card">
-      <div class="row">
-        <input id="clientsFilter" class="grow" placeholder="Buscar por nombre o teléfono…">
-        <button class="btn primary" id="clientsSearchBtn">Buscar</button>
-        <button class="btn" onclick="cargarClientes()">Ver recientes</button>
+    <h2>Clientes</h2>
+    <div class="segrow">
+      <div class="segmented" role="tablist" aria-label="Negocio de clientes">
+        <button class="clineg" data-cli="fisico" data-roles="admin fisico" onclick="setClientesNegocio('fisico')">Tienda física</button>
+        <button class="clineg" data-cli="online" data-roles="admin online" onclick="setClientesNegocio('online')">Online</button>
       </div>
-      <div id="clientsList"><p class="empty">Cargando…</p></div>
-      <div id="clientDetail"></div>
+      <button class="refreshbtn" onclick="cargarClientes(true)" aria-label="Actualizar">↻</button>
+    </div>
+    <div class="cols">
+      <div class="card">
+        <div class="label" id="clienteFormTitulo">Dar de alta cliente · Tienda física</div>
+        <label>Nombre *</label><input id="cliNombre" placeholder="Nombre del cliente">
+        <label>Teléfono / WhatsApp *</label><input id="cliTelefono" inputmode="tel" placeholder="10 dígitos">
+        <label>Correo (opcional)</label><input id="cliCorreo" type="email" placeholder="correo@ejemplo.com">
+        <label>Notas</label><textarea id="cliNotas" rows="2" placeholder="Ej. prefiere recoger en tienda"></textarea>
+        <div style="height:12px"></div>
+        <button class="btn primary" id="guardarClienteBtn" style="width:100%" onclick="guardarCliente(this)">Guardar cliente</button>
+        <button class="btn hidden" id="cancelarEditarClienteBtn" style="width:100%;margin-top:8px" onclick="cancelarEditarCliente()">Cancelar edición</button>
+        <p class="hint" style="margin-top:10px">El teléfono es la llave: si ya existe, se actualizan sus datos sin duplicarlo ni perder su historial.</p>
+      </div>
+      <div class="card">
+        <div class="row">
+          <input id="clientsFilter" class="grow" placeholder="Buscar por nombre o teléfono…">
+          <button class="btn primary" id="clientsSearchBtn">Buscar</button>
+          <button class="btn" onclick="cargarClientes(true)">Recientes</button>
+        </div>
+        <div id="clientsList"><p class="empty">Cargando…</p></div>
+        <div id="clientDetail"></div>
+      </div>
     </div>
   </section>
 
@@ -527,7 +550,7 @@
       <div class="label">Registrar usuario nuevo</div>
       <label>Nombre *</label><input id="newUserNombre" placeholder="Ej. Hermano">
       <label>Correo *</label><input id="newUserCorreo" type="email" placeholder="correo@ejemplo.com">
-      <label>Contraseña temporal *</label><input id="newUserPass" type="text" placeholder="Mínimo 6 caracteres">
+      <label>Contraseña temporal *</label><input id="newUserPass" type="text" placeholder="Mínimo 8 caracteres">
       <label>Rol *</label>
       <select id="newUserRol">
         <option value="fisico">Tienda física</option>
@@ -542,7 +565,7 @@
       <div class="row"><span class="label grow">Usuarios registrados</span>
       <button class="btn small" onclick="cargarUsuarios(true)">Actualizar</button></div>
       <div id="usuariosList"><p class="empty">Cargando…</p></div>
-      <p class="hint" style="margin-top:12px">Desactivar un usuario le bloquea el acceso a la app de inmediato. <b>Restablecer contraseña:</b> la próxima vez que esa persona abra la app o inicie sesión, tendrá que establecer una contraseña nueva antes de entrar. El correo de recuperación solo llega si el correo es real; los correos tipo @virusurban.com no reciben correos, así que si quieres recuperación por correo, usa correos reales. El flujo de contraseña temporal funciona aunque el correo no sea real.</p>
+      <p class="hint" style="margin-top:12px">Desactivar un usuario le bloquea el acceso a la app de inmediato. <b>Restablecer contraseña:</b> la app genera un código temporal de 8 caracteres y te lo muestra una sola vez para que se lo pases a la persona. Su contraseña anterior deja de servir; entra con su correo de siempre + el código, y la app le pide establecer una contraseña nueva de mínimo 8 caracteres, sin pedir la antigua.</p>
     </div>
   </section>
 </main>
@@ -553,11 +576,13 @@
     <div class="modal-head" id="ticketModalHead">✓ Venta cobrada</div>
     <div id="ticketModalBody"></div>
     <div class="modal-actions">
-      <button class="btn primary" onclick="imprimirTicket()">Imprimir / PDF</button>
-      <button class="btn" onclick="compartirTicket()">Compartir</button>
-      <button class="btn primary full" id="ticketModalNuevaBtn" onclick="nuevaVenta()">Nueva venta</button>
-      <button class="btn full" onclick="cerrarTicketModal()">Cerrar</button>
+      <button class="btn whatsapp full" id="ticketWhatsBtn" onclick="enviarTicketWhatsApp()">Enviar por WhatsApp</button>
+      <button class="btn primary" id="ticketPdfBtn" onclick="compartirTicketPDF(this)">Compartir PDF</button>
+      <button class="btn" onclick="imprimirTicket()">Imprimir</button>
+      <button class="btn primary full" id="ticketModalNuevaBtn" onclick="nuevaVenta()">Guardar ticket y nueva venta</button>
+      <button class="btn full" onclick="cerrarTicketModal()">Guardar ticket y cerrar</button>
     </div>
+    <p class="hint" id="ticketWhatsHint" style="text-align:center;color:#fff;font-weight:700;margin-top:10px"></p>
   </div>
 </div>
 
@@ -581,6 +606,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <script>
 'use strict';
 /* ============ Firebase ============ */
@@ -629,7 +655,7 @@ function mensajeError(e){
   if (c.includes('auth/invalid-credential') || c.includes('auth/wrong-password') || c.includes('auth/user-not-found')) return 'Correo o contraseña incorrectos.';
   if (c.includes('auth/too-many-requests')) return 'Demasiados intentos. Espera unos minutos.';
   if (c.includes('auth/invalid-email')) return 'Ese correo no tiene formato válido.';
-  if (c.includes('auth/weak-password')) return 'Contraseña muy débil: mínimo 6 caracteres.';
+  if (c.includes('auth/weak-password')) return 'Contraseña muy débil: mínimo 8 caracteres.';
   if (c.includes('auth/requires-recent-login')) return 'Por seguridad, escribe tu contraseña actual para poder cambiarla.';
   return (e && e.message) || 'Algo salió mal. Inténtalo de nuevo.';
 }
@@ -686,7 +712,7 @@ auth.onAuthStateChanged(async user=>{
   try{
     const doc = await db.collection('usuarios').doc(user.uid).get();
     if(!doc.exists){
-      $('loginError').textContent = 'Tu usuario no tiene rol asignado. Pídele a Brandon que te lo asigne.';
+      $('loginError').textContent = 'Tu usuario fue eliminado o no tiene rol asignado, así que no tienes acceso a la app. Pídele a Brandon que lo revise.';
       await auth.signOut(); return;
     }
     const d = doc.data();
@@ -694,7 +720,7 @@ auth.onAuthStateChanged(async user=>{
       $('loginError').textContent = 'Tu usuario está desactivado. Pídele a Brandon que lo reactive.';
       await auth.signOut(); return;
     }
-    usuario = { uid:user.uid, correo:user.email, nombre:d.nombre||user.email, rol:String(d.rol||'').toLowerCase() };
+    usuario = { uid:user.uid, correo:d.correo||user.email, correoAcceso:d.correoAcceso||user.email, nombre:d.nombre||d.correo||user.email, rol:String(d.rol||'').toLowerCase() };
     if(!['admin','fisico','online'].includes(usuario.rol)){
       $('loginError').textContent = 'Tu rol no es válido: '+usuario.rol;
       await auth.signOut(); return;
@@ -706,7 +732,7 @@ auth.onAuthStateChanged(async user=>{
 });
 $('guardarPassBtn').addEventListener('click', async ()=>{
   const nueva = $('passNueva').value, confirmar = $('passConfirmar').value;
-  if(nueva.length<6){ $('passError').textContent='Tu contraseña debe tener mínimo 6 caracteres.'; return; }
+  if(nueva.length<8){ $('passError').textContent='Tu contraseña debe tener mínimo 8 caracteres.'; return; }
   if(nueva!==confirmar){ $('passError').textContent='Las contraseñas no coinciden. Escríbelas igual.'; return; }
   if(!auth.currentUser){ $('passError').textContent='Tu sesión se cerró. Vuelve a iniciar sesión.'; return; }
   setCargando($('guardarPassBtn'), true, 'Guardando…'); $('passError').textContent='';
@@ -746,30 +772,35 @@ $('guardarPassBtn').addEventListener('click', async ()=>{
 });
 $('passConfirmar').addEventListener('keydown', e=>{ if(e.key==='Enter') $('guardarPassBtn').click(); });
 $('passLogoutBtn').addEventListener('click', ()=>auth.signOut());
-$('olvideBtn').addEventListener('click', async ()=>{
-  const email = $('loginEmail').value.trim();
-  $('loginOk').classList.add('hidden');
-  if(!email){ $('loginError').textContent='Escribe tu correo arriba y vuelve a tocar “Olvidé mi contraseña”.'; $('loginEmail').focus(); return; }
-  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ $('loginError').textContent='Ese correo no tiene formato válido.'; return; }
-  setCargando($('olvideBtn'), true, 'Enviando…'); $('loginError').textContent='';
-  try{
-    await auth.sendPasswordResetEmail(email);
-    $('loginOk').textContent='Si ese correo tiene cuenta y es un correo real, te llegará un enlace para restablecer tu contraseña. Ojo: correos tipo @virusurban.com no reciben correos; en ese caso pídele a Brandon que te restablezca la contraseña.';
-    $('loginOk').classList.remove('hidden');
-  }catch(e){
-    const c = (e&&e.code)||'';
-    if(c.includes('auth/user-not-found')){
-      $('loginOk').textContent='Si ese correo tiene cuenta y es un correo real, te llegará un enlace para restablecer tu contraseña. Ojo: correos tipo @virusurban.com no reciben correos; en ese caso pídele a Brandon que te restablezca la contraseña.';
-      $('loginOk').classList.remove('hidden');
-    } else $('loginError').textContent = mensajeError(e);
-  }finally{ setCargando($('olvideBtn'), false); }
+$('olvideBtn').addEventListener('click', ()=>{
+  $('loginError').textContent = '';
+  const ok = $('loginOk');
+  ok.textContent = 'Pídele a Brandon que te restablezca la contraseña en Usuarios y te pase tu código temporal de 8 caracteres. Luego entra aquí con tu correo de siempre + ese código, y la app te pedirá establecer una contraseña nueva. No necesitas la antigua.';
+  ok.classList.remove('hidden');
 });
 $('loginBtn').addEventListener('click', async ()=>{
-  const email = $('loginEmail').value.trim(), pass = $('loginPass').value;
-  if(!email || !pass){ $('loginError').textContent='Escribe correo y contraseña.'; return; }
-  setCargando($('loginBtn'), true, 'Entrando…'); $('loginError').textContent='';
-  try{ await auth.signInWithEmailAndPassword(email, pass); }
-  catch(e){ $('loginError').textContent = mensajeError(e); }
+  const email = $('loginEmail').value.trim().toLowerCase(), pass = $('loginPass').value;
+  if(!email || !pass){ $('loginError').textContent='Escribe correo y contraseña o código temporal.'; return; }
+  setCargando($('loginBtn'), true, 'Entrando…'); $('loginError').textContent=''; $('loginOk').classList.add('hidden');
+  let correoAcceso = email, mapeoBloqueado = false;
+  try{
+    try{
+      const mapa = await db.collection('acceso_correos').doc(email).get();
+      if(mapa.exists && mapa.data().correoAcceso) correoAcceso = mapa.data().correoAcceso;
+    }catch(e){
+      if(((e&&e.code)||'').includes('permission-denied')) mapeoBloqueado = true;
+    }
+    try{
+      await auth.signInWithEmailAndPassword(correoAcceso, pass);
+    }catch(e){
+      if(correoAcceso!==email) throw e;
+      if(mapeoBloqueado){
+        $('loginError').textContent = 'No se pudo entrar. Si Brandon te dio un código temporal, falta que publique en Firebase la regla de acceso_correos para que el código funcione; avísale. Si entras con tu contraseña de siempre, revisa que esté bien escrita.';
+        return;
+      }
+      throw e;
+    }
+  }catch(e){ $('loginError').textContent = mensajeError(e); }
   finally{ setCargando($('loginBtn'), false); }
 });
 $('loginPass').addEventListener('keydown', e=>{ if(e.key==='Enter') $('loginBtn').click(); });
@@ -780,6 +811,7 @@ function aplicarRoles(){
     el.style.display = el.dataset.roles.split(' ').includes(usuario.rol) ? '' : 'none';
   });
   setInvNegocio(usuario.rol==='fisico' ? 'fisico' : 'online');
+  setClientesNegocio(usuario.rol==='online' ? 'online' : 'fisico');
 }
 function abrirMenu(abrir){
   $('drawer').classList.toggle('open', abrir);
@@ -838,7 +870,11 @@ function mostrarTicket(t, contenedorId){
   $('printArea').innerHTML = ticketHtml(t);
   $('ticketModalHead').textContent = '✓ '+(t.tipo==='apartado'?'Apartado':t.negocio==='online'?'Pedido':'Venta')+' '+(t.folio||'')+' · Total '+money(t.total)+(t.tipo==='apartado'?' · Saldo '+money(t.saldo):'');
   $('ticketModalBody').innerHTML = ticketHtml(t);
-  $('ticketModalNuevaBtn').textContent = t.tipo==='apartado' ? 'Nuevo apartado' : 'Nueva venta';
+  $('ticketModalNuevaBtn').textContent = t.tipo==='apartado' ? 'Guardar ticket y nuevo apartado' : t.negocio==='online' ? 'Guardar comprobante y cerrar' : 'Guardar ticket y nueva venta';
+  const telTicket = normTelefono(t.clienteTelefono||'');
+  $('ticketWhatsBtn').disabled = telTicket.length!==10;
+  $('ticketWhatsBtn').textContent = telTicket.length===10 ? 'Enviar por WhatsApp al '+telTicket : 'Enviar por WhatsApp';
+  $('ticketWhatsHint').textContent = telTicket.length===10 ? 'Se abre WhatsApp con el ticket listo: solo dale enviar.' : 'Para enviar por WhatsApp, la venta necesita cliente con teléfono de 10 dígitos.';
   $('ticketModalOverlay').classList.add('open');
   document.body.style.overflow = 'hidden';
 }
@@ -847,25 +883,79 @@ function cerrarTicketModal(){
   document.body.style.overflow = '';
 }
 function nuevaVenta(){
+  if(ticketActual && ticketActual.negocio==='online' && ticketActual.tipo!=='apartado'){ cerrarTicketModal(); return; }
   const destino = ticketActual && ticketActual.tipo==='apartado' ? 'apartados' : 'venta';
   cerrarTicketModal();
   go(destino);
   window.scrollTo({top:0,behavior:'smooth'});
 }
-async function compartirTicket(){
-  const t = ticketActual; if(!t) return;
-  const lineas = (t.items||[]).map(i=>i.nombre+' x'+i.cantidad+' — '+money(i.cantidad*i.precio)).join('\n');
-  const texto = 'Vir~Us Urban · '+(t.tipo==='apartado'?'Apartado':t.negocio==='online'?'Pedido':'Ticket')+' '+(t.folio||'')+'\n'+lineas+'\nTOTAL '+money(t.total)+
-    (t.tipo==='apartado' ? '\n'+(t.pagos||[]).map(pg=>(pg.tipo==='anticipo'?'Anticipo':pg.tipo==='liquidacion'?'Liquidación':'Abono')+' '+pg.fecha+': '+money(pg.monto)).join('\n')+'\nSaldo pendiente '+money(t.saldo)
-     : t.negocio==='online' ? '\nAnticipo '+money(t.anticipo)+' · Saldo '+money(t.saldo) : '')+'\n¡Gracias por tu compra!';
-  if(navigator.share){
-    try{ await navigator.share({title:'Virus Urban '+(t.folio||''), text:texto}); return; }catch(e){ if(e && e.name==='AbortError') return; }
-  }
-  const tel = normTelefono(t.clienteTelefono||'');
-  if(tel.length===10){ window.open('https://wa.me/52'+tel+'?text='+encodeURIComponent(texto),'_blank','noopener'); return; }
-  try{ await navigator.clipboard.writeText(texto); toast('Ticket copiado: pégalo donde quieras compartirlo.'); }
-  catch(e){ toast('No se pudo compartir automáticamente. Usa Imprimir / PDF.', true); }
+function textoTicket(t){
+  const fecha = t.creadoEn && t.creadoEn.toDate ? t.creadoEn.toDate() : new Date();
+  const lineas = (t.items||[]).map(i=>i.nombre+(variante(i)?' ('+variante(i)+')':'')+' x'+i.cantidad+' — '+money(i.cantidad*i.precio)).join('\n');
+  return 'Hola'+(t.clienteNombre?' '+t.clienteNombre:'')+', este es tu ticket de Virus Urban.\n'+
+    (t.tipo==='apartado'?'Apartado':t.negocio==='online'?'Pedido online':'Venta tienda física')+' · Folio '+(t.folio||'')+'\n'+
+    fecha.toLocaleString('es-MX',{dateStyle:'short',timeStyle:'short'})+'\n'+lineas+'\nTOTAL '+money(t.total)+
+    (t.tipo==='apartado' ? '\n'+(t.pagos||[]).map(pg=>(pg.tipo==='anticipo'?'Anticipo':pg.tipo==='liquidacion'?'Liquidación':'Abono')+' '+pg.fecha+' ('+(pg.metodo||'')+'): '+money(pg.monto)).join('\n')+'\nSaldo pendiente '+money(t.saldo)
+     : t.negocio==='online' ? '\nAnticipo '+money(t.anticipo)+' · Saldo '+money(t.saldo)+(t.fechaEntrega?'\nEntrega '+t.fechaEntrega:'')
+     : t.metodoPago ? '\nPago: '+t.metodoPago+(t.pagaCon?' · Pagó con '+money(t.pagaCon)+' · Cambio '+money(t.cambio||0):'') : '')+
+    '\n'+(t.mensaje||MENSAJE_TICKET)+'\n¡Gracias por tu compra!';
 }
+function enviarTicketWhatsApp(){
+  const t = ticketActual; if(!t) return;
+  const tel = normTelefono(t.clienteTelefono||'');
+  if(tel.length!==10){ toast('Esta venta no tiene cliente con teléfono de 10 dígitos para enviarle el ticket.', true); return; }
+  window.open('https://wa.me/52'+tel+'?text='+encodeURIComponent(textoTicket(t)),'_blank','noopener');
+}
+async function compartirTicketPDF(btn){
+  const t = ticketActual; if(!t) return;
+  setCargando(btn, true, 'Generando PDF…');
+  try{
+    if(!window.jspdf || !window.jspdf.jsPDF) throw new Error('No cargó el generador de PDF. Revisa tu conexión o usa Imprimir.');
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({unit:'mm', format:[80,200]});
+    let y = 12;
+    const centro = txt=>{ doc.text(String(txt), 40, y, {align:'center'}); y+=6; };
+    const linea = (a,b)=>{ doc.text(String(a), 6, y); if(b!=null) doc.text(String(b), 74, y, {align:'right'}); y+=6; };
+    doc.setFont('helvetica','bold'); doc.setFontSize(16); centro('Virus Urban');
+    doc.setFontSize(10);
+    centro((t.tipo==='apartado'?'Apartado · Tienda física':t.negocio==='online'?'Pedido online':'Tienda física')+' · Folio '+(t.folio||''));
+    const fecha = t.creadoEn && t.creadoEn.toDate ? t.creadoEn.toDate() : new Date();
+    doc.setFont('helvetica','normal'); centro(fecha.toLocaleString('es-MX',{dateStyle:'short',timeStyle:'short'}));
+    if(t.clienteNombre) centro('Cliente: '+t.clienteNombre);
+    y+=2; doc.line(6,y,74,y); y+=7;
+    (t.items||[]).forEach(i=>{
+      const nombre = doc.splitTextToSize(i.nombre+(variante(i)?' '+variante(i):''), 44);
+      nombre.forEach((n,idx)=>{ doc.text(n,6,y); if(idx===0){ doc.text('x'+i.cantidad,58,y,{align:'center'}); doc.text(money(i.cantidad*i.precio),74,y,{align:'right'}); } y+=5.5; });
+    });
+    doc.line(6,y,74,y); y+=8;
+    doc.setFont('helvetica','bold'); doc.setFontSize(13); linea('TOTAL', money(t.total));
+    doc.setFontSize(10); doc.setFont('helvetica','normal');
+    if(t.tipo==='apartado'){
+      (t.pagos||[]).forEach(pg=>linea((pg.tipo==='anticipo'?'Anticipo':pg.tipo==='liquidacion'?'Liquidación':'Abono')+' '+pg.fecha, money(pg.monto)));
+      doc.setFont('helvetica','bold'); linea('Saldo pendiente', money(t.saldo));
+    } else if(t.negocio==='online'){
+      linea('Anticipo', money(t.anticipo)); doc.setFont('helvetica','bold'); linea('Saldo', money(t.saldo));
+    } else if(t.metodoPago){
+      linea('Pago', t.metodoPago);
+      if(t.pagaCon){ linea('Pagó con', money(t.pagaCon)); linea('Cambio', money(t.cambio||0)); }
+    }
+    y+=4; doc.setFont('helvetica','normal'); centro(t.mensaje||MENSAJE_TICKET); centro('Gracias por tu compra');
+    const nombreArchivo = 'Ticket-'+(t.folio||'VirusUrban')+'.pdf';
+    const blob = doc.output('blob');
+    const archivo = new File([blob], nombreArchivo, {type:'application/pdf'});
+    if(navigator.canShare && navigator.canShare({files:[archivo]})){
+      await navigator.share({files:[archivo], title:'Ticket '+(t.folio||''), text:textoTicket(t)});
+      toast('PDF listo para compartir.');
+    } else {
+      doc.save(nombreArchivo);
+      toast('PDF descargado: '+nombreArchivo);
+    }
+  }catch(e){
+    if(e && e.name==='AbortError') return;
+    toast(mensajeError(e), true);
+  } finally{ setCargando(btn, false); }
+}
+async function compartirTicket(){ return compartirTicketPDF(null); }
 $('ticketModalOverlay').addEventListener('click', e=>{ if(e.target.id==='ticketModalOverlay') cerrarTicketModal(); });
 function imprimirTicket(){ window.print(); }
 
@@ -1007,6 +1097,41 @@ function renderPos(){
   }).join('');
 }
 $('posSearch').addEventListener('input', renderPos);
+let buscarClienteVentaTimer = null;
+$('ventaClienteBuscar').addEventListener('input', ()=>{
+  clearTimeout(buscarClienteVentaTimer);
+  buscarClienteVentaTimer = setTimeout(buscarClienteVenta, 350);
+});
+async function buscarClienteVenta(){
+  const q = $('ventaClienteBuscar').value.trim();
+  if(q.length<3){ $('ventaClienteResults').innerHTML=''; return; }
+  try{
+    const tel = normTelefono(q);
+    let hits = [];
+    if(tel.length>=7){
+      const doc = await db.collection('clientes_fisico').doc(tel).get();
+      if(doc.exists) hits.push(Object.assign({id:doc.id}, doc.data()));
+    }
+    if(!hits.length){
+      const snap = await db.collection('clientes_fisico').orderBy('nombre')
+        .startAt(q).endAt(q+'\uf8ff').limit(10).get();
+      snap.forEach(doc=>hits.push(Object.assign({id:doc.id}, doc.data())));
+    }
+    window._ventaClientesHits = hits;
+    $('ventaClienteResults').innerHTML = hits.length ? hits.map((c,i)=>
+      '<button class="clienthit" onclick="elegirClienteVenta('+i+')"><b>'+esc(c.nombre)+'</b> · '+esc(c.telefono||c.id)+
+      '<br><small style="color:var(--muted)">'+(c.compras||0)+' compras · total '+money(c.totalComprado)+'</small></button>').join('')
+      : '<p class="hint">No está registrado: escribe nombre y teléfono abajo y se guarda al cobrar.</p>';
+  }catch(e){ $('ventaClienteResults').innerHTML = '<p class="hint">'+esc(mensajeError(e))+'</p>'; }
+}
+function elegirClienteVenta(i){
+  const c = (window._ventaClientesHits||[])[i]; if(!c) return;
+  $('ventaCliente').value = c.nombre||'';
+  $('ventaTelefono').value = c.telefono||c.id||'';
+  $('ventaClienteBuscar').value = '';
+  $('ventaClienteResults').innerHTML = '';
+  toast('Cliente seleccionado: '+c.nombre+'. El ticket se le puede enviar por WhatsApp.');
+}
 function agregarCarrito(idx){
   const p = cache.catalogoFisico[idx];
   const found = carrito.find(c=>c.id===p.id);
@@ -1094,6 +1219,13 @@ $('cobrarBtn').addEventListener('click', async ()=>{
         estado:'pagada', mensaje:MENSAJE_TICKET,
         creadoPor:usuario.uid, creadoPorNombre:usuario.nombre, creadoEn:FV.serverTimestamp() };
       tx.set(db.collection('ventas_fisico').doc(folio), venta);
+      if(clienteTelefono.length===10){
+        tx.set(db.collection('clientes_fisico').doc(clienteTelefono), {
+          nombre: clienteNombre||'Cliente', telefono: clienteTelefono,
+          compras:FV.increment(1), totalComprado:FV.increment(total),
+          ultimaCompra:hoy, actualizadoEn:FV.serverTimestamp()
+        }, {merge:true});
+      }
       tx.set(contadorRef, { ultimo:siguiente, actualizadoEn:FV.serverTimestamp() }, {merge:true});
       const resumen = { negocio:'fisico', fechaDia:hoy, ventas:FV.increment(total), transacciones:FV.increment(1),
         actualizadoEn:FV.serverTimestamp() };
@@ -1101,7 +1233,7 @@ $('cobrarBtn').addEventListener('click', async ()=>{
       tx.set(db.collection('resumenes').doc('fisico_'+hoy), resumen, {merge:true});
       ventaGuardada = Object.assign({}, venta, { creadoEn:null });
     });
-    carrito = []; $('payWith').value=''; $('ventaCliente').value=''; $('ventaTelefono').value='';
+    carrito = []; $('payWith').value=''; $('ventaCliente').value=''; $('ventaTelefono').value=''; $('ventaClienteBuscar').value=''; $('ventaClienteResults').innerHTML='';
     renderCarrito(); cache.catalogoFisico = null; cargarCatalogoFisico(true);
     mostrarTicket(ventaGuardada, 'ticketPreviewWrap');
   }catch(e){ toast(mensajeError(e), true); }
@@ -1227,8 +1359,7 @@ $('guardarPedidoBtn').addEventListener('click', async ()=>{
     const texto = 'Hola '+nombre+', tu pedido '+pedidoGuardado.folio+' en Vir~Us Urban: '+item.nombre+' x'+qty+
       '. Total '+money(total)+', anticipo '+money(anticipo)+', saldo '+money(saldo)+'. ¡Gracias!';
     $('pedidoGuardado').innerHTML =
-      '<div class="row"><a class="btn primary grow" style="text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/52'+telefono+'?text='+encodeURIComponent(texto)+'">Compartir por WhatsApp</a>'+
-      '<button class="btn grow" onclick="verTicketPedido()">Ver comprobante</button></div><div id="pedidoTicketWrap" style="margin-top:12px"></div>';
+      '<div class="row"><button class="btn primary grow" onclick="verTicketPedido()">Ver comprobante y enviar ticket</button></div><div id="pedidoTicketWrap" style="margin-top:12px"></div>';
     window._ultimoPedido = pedidoGuardado;
     cache.catalogoOnline = null;
   }catch(e){ toast(mensajeError(e), true); }
@@ -1238,51 +1369,130 @@ function verTicketPedido(){
   if(window._ultimoPedido) mostrarTicket(window._ultimoPedido, 'pedidoTicketWrap');
 }
 
-/* ============ Clientes online ============ */
-async function cargarClientes(){
-  $('clientsList').innerHTML = '<p class="empty">Cargando…</p>';
+/* ============ Clientes (tienda física y online) ============ */
+let cliNegocio = 'fisico';
+let cacheClientes = null;
+let clienteEditandoTel = null;
+const CLI_COL = { fisico:'clientes_fisico', online:'clientes_online' };
+function setClientesNegocio(negocio){
+  if(!puedeVer(negocio)) negocio = usuario && usuario.rol==='online' ? 'online' : 'fisico';
+  cliNegocio = negocio;
+  document.querySelectorAll('.clineg').forEach(x=>x.classList.toggle('active', x.dataset.cli===negocio));
+  const tit = $('clienteFormTitulo');
+  if(tit) tit.textContent = (clienteEditandoTel ? 'Editar cliente · ' : 'Dar de alta cliente · ') + NEGOCIO_NOMBRE[negocio];
+  cacheClientes = null;
+  if($('screen-clientes') && $('screen-clientes').classList.contains('active')) cargarClientes(true);
+}
+async function cargarClientes(forzar){
+  if(!puedeVer(cliNegocio)){ $('clientsList').innerHTML = '<p class="empty">Sin permiso para estos clientes con tu rol.</p>'; return; }
+  if(cacheClientes && !forzar){ renderClientes(cacheClientes); return; }
+  $('clientsList').innerHTML = '<p class="empty"><span class="spinner"></span>Cargando…</p>';
+  $('clientDetail').innerHTML = '';
   try{
-    const snap = await db.collection('clientes_online').orderBy('actualizadoEn','desc').limit(20).get();
-    renderClientes(snap);
+    const snap = await db.collection(CLI_COL[cliNegocio]).orderBy('actualizadoEn','desc').limit(30).get();
+    cacheClientes = [];
+    snap.forEach(doc=>cacheClientes.push(Object.assign({id:doc.id}, doc.data())));
+    renderClientes(cacheClientes);
   }catch(e){ $('clientsList').innerHTML = '<p class="empty">'+esc(mensajeError(e))+'</p>'; }
 }
-function renderClientes(snap){
-  const rows = [];
-  snap.forEach(doc=>{ const c=doc.data();
-    rows.push('<div class="itemcard"><div class="ic-head"><div class="ic-title">'+esc(c.nombre)+'</div>'+
-      (Number(c.saldo||0)>0?'<span class="tag amber">Saldo '+money(c.saldo)+'</span>':'<span class="tag green">Sin saldo</span>')+'</div>'+
-      '<div class="ic-sub">'+esc(c.telefono||doc.id)+'</div>'+
-      '<div class="ic-meta"><span>Pedidos: <b>'+(c.pedidos||0)+'</b></span><span>Total comprado: <b>'+money(c.totalComprado)+'</b></span></div>'+
-      '<div class="ic-row"><button class="btn" onclick="historialCliente(\''+esc(c.telefono||doc.id)+'\',\''+esc(c.nombre).replace(/'/g,"\\'")+'\')">Ver historial</button></div></div>');
-  });
-  $('clientsList').innerHTML = rows.length ? rows.join('')
-    : '<p class="empty">Todavía no hay clientes. Se crean al guardar el primer pedido.</p>';
+function renderClientes(lista){
+  window._clientesLista = lista || [];
+  $('clientsList').innerHTML = window._clientesLista.length ? window._clientesLista.map((c,i)=>{
+    const tel = c.telefono||c.id;
+    const saldo = Number(c.saldo||0);
+    const actividad = cliNegocio==='online'
+      ? '<span>Pedidos: <b>'+(c.pedidos||0)+'</b></span>'
+      : '<span>Compras: <b>'+(c.compras||0)+'</b></span><span>Apartados: <b>'+(c.apartados||0)+'</b></span>';
+    return '<div class="itemcard"><div class="ic-head"><div class="ic-title">'+esc(c.nombre||'Sin nombre')+'</div>'+
+      (saldo>0?'<span class="tag amber">Saldo '+money(saldo)+'</span>':'<span class="tag green">Sin saldo</span>')+'</div>'+
+      '<div class="ic-sub">'+esc(tel)+(c.correo?' · '+esc(c.correo):'')+(c.notas?'<br>'+esc(c.notas):'')+'</div>'+
+      '<div class="ic-meta">'+actividad+'<span>Total comprado: <b>'+money(c.totalComprado)+'</b></span></div>'+
+      '<div class="ic-row"><button class="btn" onclick="historialCliente('+i+')">Ver historial</button>'+
+      '<button class="btn" onclick="editarCliente('+i+')">Editar</button>'+
+      '<a class="btn" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/52'+esc(tel)+'">WhatsApp</a></div></div>';
+  }).join('') : '<p class="empty">Todavía no hay clientes en '+esc(NEGOCIO_NOMBRE[cliNegocio])+'. Da de alta el primero en el formulario.</p>';
 }
 $('clientsSearchBtn').addEventListener('click', async ()=>{
   const q = $('clientsFilter').value.trim();
-  if(!q){ cargarClientes(); return; }
+  if(!q){ cargarClientes(true); return; }
   try{
     const tel = normTelefono(q);
+    let hits = [];
     if(tel.length>=7){
-      const doc = await db.collection('clientes_online').doc(tel).get();
-      if(doc.exists){ renderClientes({forEach:fn=>fn(doc)}); return; }
+      const doc = await db.collection(CLI_COL[cliNegocio]).doc(tel).get();
+      if(doc.exists) hits.push(Object.assign({id:doc.id}, doc.data()));
     }
-    const snap = await db.collection('clientes_online').orderBy('nombre').startAt(q).endAt(q+'\uf8ff').limit(20).get();
-    renderClientes(snap);
+    if(!hits.length){
+      const snap = await db.collection(CLI_COL[cliNegocio]).orderBy('nombre').startAt(q).endAt(q+'\uf8ff').limit(20).get();
+      snap.forEach(doc=>hits.push(Object.assign({id:doc.id}, doc.data())));
+    }
+    renderClientes(hits);
+    if(!hits.length) $('clientsList').innerHTML = '<p class="empty">Sin clientes con esa búsqueda en '+esc(NEGOCIO_NOMBRE[cliNegocio])+'.</p>';
   }catch(e){ toast(mensajeError(e), true); }
 });
-async function historialCliente(telefono, nombre){
-  $('clientDetail').innerHTML = '<p class="empty">Cargando historial de '+esc(nombre)+'…</p>';
+$('clientsFilter').addEventListener('keydown', e=>{ if(e.key==='Enter') $('clientsSearchBtn').click(); });
+async function guardarCliente(btn){
+  const nombre = $('cliNombre').value.trim();
+  const telefono = normTelefono($('cliTelefono').value);
+  const correo = $('cliCorreo').value.trim().toLowerCase();
+  const notas = $('cliNotas').value.trim();
+  if(!nombre){ toast('Falta el nombre del cliente.', true); return; }
+  if(telefono.length!==10){ toast('El teléfono debe ser de 10 dígitos: es la llave del cliente.', true); return; }
+  if(correo && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo)){ toast('Ese correo no tiene formato válido.', true); return; }
+  if(clienteEditandoTel && clienteEditandoTel!==telefono){
+    toast('El teléfono es la llave y no se cambia al editar. Si cambió, da de alta el número nuevo.', true); return;
+  }
+  setCargando(btn, true, 'Guardando cliente…');
   try{
-    const snap = await db.collection('pedidos_online').where('clienteTelefono','==',telefono).limit(20).get();
+    const ref = db.collection(CLI_COL[cliNegocio]).doc(telefono);
+    const antes = await ref.get();
+    await ref.set({ nombre, telefono, correo:correo||null, notas:notas||null,
+      actualizadoEn:FV.serverTimestamp(),
+      ...(antes.exists ? {} : { creadoEn:FV.serverTimestamp(), creadoPor:usuario.uid }) }, {merge:true});
+    toast(antes.exists ? 'Cliente actualizado sin duplicar: '+nombre : 'Cliente dado de alta en '+NEGOCIO_NOMBRE[cliNegocio]+': '+nombre);
+    cancelarEditarCliente();
+    cacheClientes = null; cargarClientes(true);
+  }catch(e){ toast(mensajeError(e), true); }
+  finally{ setCargando(btn, false); }
+}
+function editarCliente(i){
+  const c = (window._clientesLista||[])[i]; if(!c) return;
+  clienteEditandoTel = c.telefono||c.id;
+  $('cliNombre').value = c.nombre||'';
+  $('cliTelefono').value = clienteEditandoTel;
+  $('cliCorreo').value = c.correo||'';
+  $('cliNotas').value = c.notas||'';
+  $('guardarClienteBtn').textContent = 'Guardar cambios';
+  $('cancelarEditarClienteBtn').classList.remove('hidden');
+  $('clienteFormTitulo').textContent = 'Editar cliente · '+NEGOCIO_NOMBRE[cliNegocio];
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function cancelarEditarCliente(){
+  clienteEditandoTel = null;
+  $('cliNombre').value=''; $('cliTelefono').value=''; $('cliCorreo').value=''; $('cliNotas').value='';
+  $('guardarClienteBtn').textContent = 'Guardar cliente';
+  $('cancelarEditarClienteBtn').classList.add('hidden');
+  $('clienteFormTitulo').textContent = 'Dar de alta cliente · '+NEGOCIO_NOMBRE[cliNegocio];
+}
+async function historialCliente(i){
+  const c = (window._clientesLista||[])[i]; if(!c) return;
+  const telefono = c.telefono||c.id;
+  $('clientDetail').innerHTML = '<p class="empty"><span class="spinner"></span>Cargando historial de '+esc(c.nombre)+'…</p>';
+  try{
+    const col = cliNegocio==='online' ? 'pedidos_online' : 'ventas_fisico';
+    const snap = await db.collection(col).where('clienteTelefono','==',telefono).limit(30).get();
     const rows = [];
-    snap.forEach(doc=>{ const p=doc.data();
-      rows.push('<div class="listrow"><div class="row"><div class="grow" style="min-width:0"><b>'+esc(p.folio)+'</b> · '+esc(p.fechaDia)+'</div>'+tagEstado(p.estado)+'</div>'+
-        '<div style="color:var(--muted);font-size:14px;margin-top:4px">Total: <b style="color:var(--text)">'+money(p.total)+'</b> · Saldo: <b style="color:var(--text)">'+money(p.saldo)+'</b></div></div>');
+    snap.forEach(doc=>{ const d=doc.data();
+      const tipo = d.tipo==='apartado' ? 'Apartado' : cliNegocio==='online' ? 'Pedido' : 'Venta';
+      rows.push({d, html:'<div class="listrow"><div class="row"><div class="grow" style="min-width:0"><b>'+esc(d.folio)+'</b> · '+tipo+' · '+esc(d.fechaDia||'')+'</div>'+tagEstado(d.estado)+'</div>'+
+        '<div style="color:var(--muted);font-size:14px;margin-top:4px">Total: <b style="color:var(--text)">'+money(d.total)+'</b>'+
+        (d.saldo!=null?' · Saldo: <b style="color:var(--text)">'+money(d.saldo)+'</b>':'')+'</div></div>'});
     });
-    $('clientDetail').innerHTML = '<div style="height:12px"></div><div class="label">Historial de '+esc(nombre)+' · '+esc(telefono)+'</div>'+
-      (rows.length ? rows.join('') : '<p class="empty">Sin pedidos registrados</p>')+
-      '<a class="btn small" target="_blank" rel="noopener" href="https://wa.me/52'+telefono+'">Abrir WhatsApp</a>';
+    rows.sort((a,b)=>String(b.d.folio).localeCompare(String(a.d.folio)));
+    $('clientDetail').innerHTML = '<div style="height:12px"></div><div class="label">Historial de '+esc(c.nombre)+' · '+esc(telefono)+' · '+esc(NEGOCIO_NOMBRE[cliNegocio])+'</div>'+
+      (rows.length ? rows.map(r=>r.html).join('') : '<p class="empty">Sin compras, pedidos ni apartados registrados todavía.</p>')+
+      '<a class="btn small" target="_blank" rel="noopener" href="https://wa.me/52'+esc(telefono)+'">Abrir WhatsApp</a>';
+    $('clientDetail').scrollIntoView({behavior:'smooth'});
   }catch(e){ $('clientDetail').innerHTML = '<p class="empty">'+esc(mensajeError(e))+'</p>'; }
 }
 
@@ -1993,7 +2203,8 @@ function renderUsuarios(){
           '<option value="fisico"'+(rol==='fisico'?' selected':'')+'>Tienda física</option>'+
           '<option value="online"'+(rol==='online'?' selected':'')+'>Online</option></select>'+
         '<button class="btn '+(activo?'':'primary')+'" onclick="toggleActivoUsuario(\''+u.id+'\','+(!activo)+')">'+(activo?'Desactivar':'Activar')+'</button></div>'+
-        '<div class="ic-row"><button class="btn" style="flex:1" onclick="restablecerPasswordUsuario(\''+u.id+'\',this)">Restablecer contraseña</button></div></div>';
+        '<div class="ic-row"><button class="btn" style="flex:1" onclick="restablecerPasswordUsuario(\''+u.id+'\',this)">Restablecer contraseña</button>'+
+        '<button class="btn danger" onclick="eliminarUsuario(\''+u.id+'\',this)">Eliminar</button></div></div>';
     }).join('');
 }
 async function cambiarRolUsuario(uid, rol){
@@ -2011,18 +2222,72 @@ async function toggleActivoUsuario(uid, activar){
     cacheUsuarios = null; cargarUsuarios(true);
   }catch(e){ toast(mensajeError(e), true); }
 }
+function generarCodigoTemporal(){
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const arr = new Uint32Array(8);
+  (window.crypto||{}).getRandomValues ? crypto.getRandomValues(arr) : arr.forEach((_,i)=>arr[i]=Math.floor(Math.random()*1e9));
+  return Array.from(arr, n=>chars[n % chars.length]).join('');
+}
 async function restablecerPasswordUsuario(uid, btn){
   const u = (cacheUsuarios||[]).find(x=>x.id===uid);
   if(!u || String(u.rol||'').toLowerCase()==='admin') return;
   const nombre = u.nombre || u.correo || 'este usuario';
-  if(!confirm('Restablecer la contraseña de '+nombre+'?\n\nLa próxima vez que abra la app o inicie sesión, antes de entrar tendrá que establecer una contraseña nueva. Su contraseña actual le servirá solo para ese ingreso.')) return;
-  setCargando(btn, true, 'Restableciendo…');
+  if(!confirm('Restablecer la contraseña de '+nombre+'?\n\nSe genera un código temporal de 8 caracteres y su contraseña anterior dejará de servir de inmediato. Tendrás que pasarle el código: entrará con su correo de siempre ('+(u.correo||'')+') + el código, y la app le pedirá establecer una contraseña nueva sin pedir la antigua.')) return;
+  setCargando(btn, true, 'Generando código…');
+  let secundaria = null;
   try{
-    await db.collection('usuarios').doc(uid).update({ debeCambiarPassword:true, actualizadoEn:FV.serverTimestamp() });
-    let correoOk = true;
-    try{ await auth.sendPasswordResetEmail(u.correo); }catch(_){ correoOk = false; }
-    toast('Contraseña restablecida para '+nombre+': al abrir la app o iniciar sesión tendrá que establecer una nueva antes de entrar.'+
-      (correoOk ? ' También se intentó enviar el correo de recuperación (solo llega si su correo es real).' : ' El correo de recuperación no se pudo enviar; no importa, el aviso le saldrá en la app.'));
+    const codigo = generarCodigoTemporal();
+    const base = String(u.correo||'usuario').split('@')[0].replace(/[^a-z0-9._-]/gi,'').toLowerCase() || 'usuario';
+    const alias = base + '+vu' + Math.random().toString(36).slice(2,8) + '@virusurban.com';
+    secundaria = firebase.initializeApp(firebaseConfig, 'reset-usuarios-'+Date.now());
+    const cred = await secundaria.auth().createUserWithEmailAndPassword(alias, codigo);
+    const nuevoUid = cred.user.uid;
+    await secundaria.auth().signOut();
+    const datos = Object.assign({}, u);
+    delete datos.id;
+    datos.correoAcceso = alias;
+    datos.debeCambiarPassword = true;
+    datos.actualizadoEn = FV.serverTimestamp();
+    await db.collection('usuarios').doc(nuevoUid).set(datos);
+    let mapeoOk = true;
+    try{
+      await db.collection('acceso_correos').doc(String(u.correo).toLowerCase()).set({
+        correoAcceso: alias, actualizadoEn: FV.serverTimestamp()
+      });
+    }catch(e){ mapeoOk = false; }
+    await db.collection('usuarios').doc(uid).delete();
+    try{ await db.collection('acceso_correos').doc(String(u.correo||'').toLowerCase()).delete(); }catch(_){}
+    const ok = $('usuarioOk');
+    ok.innerHTML = '✓ Código temporal para <b>'+esc(nombre)+'</b> ('+esc(u.correo||'')+'):<br>'+
+      '<span style="font-size:30px;letter-spacing:4px;font-weight:900">'+esc(codigo)+'</span><br>'+
+      'Pásaselo ahora: se muestra una sola vez. Entra con su correo de siempre + este código y establece su contraseña nueva. Su contraseña anterior ya no sirve.'+
+      (mapeoOk ? '' : '<br><b>Ojo:</b> falta publicar en Firebase la regla de acceso_correos; hasta que la publiques, el código no va a entrar.');
+    ok.classList.remove('hidden');
+    ok.scrollIntoView({behavior:'smooth'});
+    toast('Código temporal generado para '+nombre+'.');
+    cacheUsuarios = null; cargarUsuarios(true);
+  }catch(e){ toast(mensajeError(e), true); }
+  finally{
+    if(secundaria){ try{ await secundaria.delete(); }catch(_){} }
+    setCargando(btn, false);
+  }
+}
+async function eliminarUsuario(uid, btn){
+  const u = (cacheUsuarios||[]).find(x=>x.id===uid);
+  if(!u || String(u.rol||'').toLowerCase()==='admin'){ toast('El admin único no se puede eliminar.', true); return; }
+  const nombre = u.nombre || u.correo || 'este usuario';
+  const escrito = prompt('ELIMINAR a '+nombre+' ('+(u.correo||'')+')\n\n'+
+    'Perderá el acceso a la app de inmediato y no podrá volver a entrar.\n\n'+
+    'Ojo: desde la página se borra su acceso, pero su cuenta de correo en Firebase no se puede borrar aquí. '+
+    'Ese correo NO se podrá reutilizar para crear otro usuario hasta borrarlo en la consola de Firebase (Authentication → Usuarios). '+
+    'Si solo quieres pausarlo, mejor usa Desactivar.\n\n'+
+    'Para confirmar, escribe el nombre exacto: '+nombre);
+  if(escrito===null) return;
+  if(escrito.trim()!==String(nombre).trim()){ toast('El nombre no coincide. No se eliminó a nadie.', true); return; }
+  setCargando(btn, true, 'Eliminando…');
+  try{
+    await db.collection('usuarios').doc(uid).delete();
+    toast('Usuario eliminado: '+nombre+'. Ya no puede entrar a la app. Recuerda: su correo queda ocupado en Firebase hasta borrarlo en la consola.');
     cacheUsuarios = null; cargarUsuarios(true);
   }catch(e){ toast(mensajeError(e), true); }
   finally{ setCargando(btn, false); }
@@ -2035,7 +2300,7 @@ $('crearUsuarioBtn').addEventListener('click', async ()=>{
   const rol = $('newUserRol').value;
   if(!nombre){ toast('Falta el nombre.', true); return; }
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo)){ toast('Ese correo no tiene formato válido.', true); return; }
-  if(pass.length<6){ toast('La contraseña temporal debe tener mínimo 6 caracteres.', true); return; }
+  if(pass.length<8){ toast('La contraseña temporal debe tener mínimo 8 caracteres.', true); return; }
   if(!['fisico','online'].includes(rol)){ toast('El rol solo puede ser tienda física u online.', true); return; }
   setCargando($('crearUsuarioBtn'), true, 'Creando usuario…');
   let secundaria = null;
@@ -2046,11 +2311,15 @@ $('crearUsuarioBtn').addEventListener('click', async ()=>{
     const uid = cred.user.uid;
     await secundaria.auth().signOut();
     await db.collection('usuarios').doc(uid).set({
-      nombre, correo, rol, activo:true, debeCambiarPassword:true,
+      nombre, correo, correoAcceso:correo, rol, activo:true, debeCambiarPassword:true,
       creadoPor:usuario.uid, creadoEn:FV.serverTimestamp(), actualizadoEn:FV.serverTimestamp()
     });
+    let mapeoOk = true;
+    try{
+      await db.collection('acceso_correos').doc(correo).set({ correoAcceso:correo, actualizadoEn:FV.serverTimestamp() });
+    }catch(e){ mapeoOk = false; }
     const ok = $('usuarioOk');
-    ok.textContent = '✓ Usuario creado: '+nombre+' ('+(rol==='fisico'?'tienda física':'online')+'). Pásale su correo y contraseña temporal: en su primer ingreso la app le pedirá establecer su contraseña personal.';
+    ok.textContent = '✓ Usuario creado: '+nombre+' ('+(rol==='fisico'?'tienda física':'online')+'). Pásale su correo y contraseña temporal: en su primer ingreso la app le pedirá establecer su contraseña personal.'+(mapeoOk?'':' Ojo: falta publicar en Firebase la regla de acceso_correos para futuros restablecimientos con código.');
     ok.classList.remove('hidden');
     clearTimeout(ok._h); ok._h = setTimeout(()=>ok.classList.add('hidden'), 8000);
     toast('Usuario creado: '+nombre);
@@ -2059,7 +2328,7 @@ $('crearUsuarioBtn').addEventListener('click', async ()=>{
   }catch(e){
     const c = (e && e.code) || '';
     toast(c.includes('email-already-in-use') ? 'Ese correo ya tiene una cuenta.' :
-          c.includes('weak-password') ? 'Contraseña muy débil: mínimo 6 caracteres.' : mensajeError(e), true);
+          c.includes('weak-password') ? 'Contraseña muy débil: mínimo 8 caracteres.' : mensajeError(e), true);
   }finally{
     if(secundaria){ try{ await secundaria.delete(); }catch(_){} }
     setCargando($('crearUsuarioBtn'), false);
