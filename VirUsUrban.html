@@ -576,7 +576,8 @@
     <div class="modal-head" id="ticketModalHead">✓ Venta cobrada</div>
     <div id="ticketModalBody"></div>
     <div class="modal-actions">
-      <button class="btn whatsapp full" id="ticketWhatsBtn" onclick="compartirTicketPDF(this)">Enviar ticket por WhatsApp (PDF)</button>
+      <button class="btn whatsapp full" id="ticketWhatsBtn" onclick="enviarTicketWhatsApp()">Enviar por WhatsApp</button>
+      <button class="btn primary full" id="ticketPdfBtn" onclick="compartirTicketPDF(this)">Compartir PDF</button>
       <button class="btn primary full" id="ticketModalNuevaBtn" onclick="nuevaVenta()">Guardar ticket y nueva venta</button>
       <button class="btn full" onclick="cerrarTicketModal()">Guardar ticket y cerrar</button>
     </div>
@@ -869,9 +870,14 @@ function mostrarTicket(t, contenedorId){
   $('ticketModalHead').textContent = '✓ '+(t.tipo==='apartado'?'Apartado':t.negocio==='online'?'Pedido':'Venta')+' '+(t.folio||'')+' · Total '+money(t.total)+(t.tipo==='apartado'?' · Saldo '+money(t.saldo):'');
   $('ticketModalBody').innerHTML = ticketHtml(t);
   $('ticketModalNuevaBtn').textContent = t.tipo==='apartado' ? 'Guardar ticket y nuevo apartado' : t.negocio==='online' ? 'Guardar comprobante y cerrar' : 'Guardar ticket y nueva venta';
-  $('ticketWhatsBtn').disabled = false;
-  $('ticketWhatsBtn').textContent = 'Enviar ticket por WhatsApp (PDF)';
-  $('ticketWhatsHint').textContent = 'Se abre el compartir del teléfono con el PDF adjunto y el texto "Ticket de compra": elige WhatsApp y el contacto.';
+  const telTicket = normTelefono(t.clienteTelefono||'');
+  $('ticketWhatsBtn').disabled = telTicket.length!==10;
+  $('ticketWhatsBtn').textContent = telTicket.length===10 ? 'Enviar por WhatsApp al '+telTicket : 'Enviar por WhatsApp';
+  $('ticketPdfBtn').disabled = false;
+  $('ticketPdfBtn').textContent = 'Compartir PDF';
+  $('ticketWhatsHint').textContent = telTicket.length===10
+    ? 'WhatsApp se abre en el chat del cliente con el ticket en texto, listo para darle enviar. Compartir PDF adjunta el archivo y eliges el contacto.'
+    : 'Sin teléfono del cliente no se puede enviar por WhatsApp. Compartir PDF sí está disponible.';
   $('ticketModalOverlay').classList.add('open');
   document.body.style.overflow = 'hidden';
 }
@@ -888,14 +894,29 @@ function nuevaVenta(){
 }
 function textoTicket(t){
   const fecha = t.creadoEn && t.creadoEn.toDate ? t.creadoEn.toDate() : new Date();
-  const lineas = (t.items||[]).map(i=>i.nombre+(variante(i)?' ('+variante(i)+')':'')+' x'+i.cantidad+' — '+money(i.cantidad*i.precio)).join('\n');
-  return 'Hola'+(t.clienteNombre?' '+t.clienteNombre:'')+', este es tu ticket de Virus Urban.\n'+
-    (t.tipo==='apartado'?'Apartado':t.negocio==='online'?'Pedido online':'Venta tienda física')+' · Folio '+(t.folio||'')+'\n'+
-    fecha.toLocaleString('es-MX',{dateStyle:'short',timeStyle:'short'})+'\n'+lineas+'\nTOTAL '+money(t.total)+
-    (t.tipo==='apartado' ? '\n'+(t.pagos||[]).map(pg=>(pg.tipo==='anticipo'?'Anticipo':pg.tipo==='liquidacion'?'Liquidación':'Abono')+' '+pg.fecha+' ('+(pg.metodo||'')+'): '+money(pg.monto)).join('\n')+'\nSaldo pendiente '+money(t.saldo)
-     : t.negocio==='online' ? '\nAnticipo '+money(t.anticipo)+' · Saldo '+money(t.saldo)+(t.fechaEntrega?'\nEntrega '+t.fechaEntrega:'')
-     : t.metodoPago ? '\nPago: '+t.metodoPago+(t.pagaCon?' · Pagó con '+money(t.pagaCon)+' · Cambio '+money(t.cambio||0):'') : '')+
-    '\n'+(t.mensaje||MENSAJE_TICKET)+'\n¡Gracias por tu compra!';
+  const titulo = t.tipo==='apartado' ? 'Apartado · Tienda física' : t.negocio==='online' ? 'Pedido online' : 'Tienda física';
+  const lineas = (t.items||[]).map(i=>'• '+i.nombre+(variante(i)?' '+variante(i):'')+' x'+i.cantidad+' — *'+money(i.cantidad*i.precio)+'*').join('\n');
+  let extra = '';
+  if(t.tipo==='apartado'){
+    extra = '\n*APARTADO · '+(ESTADOS[t.estado]||t.estado||'')+'*\n'+
+      (t.pagos||[]).map(pg=>(pg.tipo==='anticipo'?'Anticipo':pg.tipo==='liquidacion'?'Liquidación':'Abono')+' '+pg.fecha+' ('+(pg.metodo||'')+'): *'+money(pg.monto)+'*').join('\n')+
+      '\n*Saldo pendiente: '+money(t.saldo)+'*'+(t.fechaLimite?'\nFecha límite: '+t.fechaLimite:'');
+  } else if(t.negocio==='online'){
+    extra = '\nAnticipo: *'+money(t.anticipo)+'*\n*Saldo: '+money(t.saldo)+'*'+(t.fechaEntrega?'\nEntrega: '+t.fechaEntrega:'');
+  } else if(t.metodoPago){
+    extra = '\nPago: '+t.metodoPago+(t.pagaCon?' · Pagó con '+money(t.pagaCon)+' · Cambio '+money(t.cambio||0):'');
+  }
+  return '*VIRUS URBAN*\n_Ticket de compra_\n'+titulo+'\nFolio: *'+(t.folio||'')+'*\nFecha: '+
+    fecha.toLocaleString('es-MX',{dateStyle:'short',timeStyle:'short'})+
+    (t.clienteNombre?'\nCliente: '+t.clienteNombre:'')+
+    '\n----------------\n'+lineas+'\n----------------\n*TOTAL: '+money(t.total)+'*'+extra+
+    '\n\n_'+(t.mensaje||MENSAJE_TICKET)+'_\n¡Gracias por tu compra!';
+}
+function enviarTicketWhatsApp(){
+  const t = ticketActual; if(!t) return;
+  const tel = normTelefono(t.clienteTelefono||'');
+  if(tel.length!==10){ toast('Este ticket no tiene teléfono de cliente para enviar por WhatsApp.', true); return; }
+  window.open('https://wa.me/52'+tel+'?text='+encodeURIComponent(textoTicket(t)), '_blank');
 }
 async function compartirTicketPDF(btn){
   const t = ticketActual; if(!t) return;
