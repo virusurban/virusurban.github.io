@@ -95,7 +95,7 @@
   .ticket .tbrand{font-family:'UnifrakturCook',Georgia,serif;font-size:38px;text-align:center;line-height:1}
   .ticket .logoimg{max-height:70px;max-width:240px;margin:0 auto}
   .ticket hr{border:none;border-top:1px dashed #999;margin:12px 0}
-  .ticket table{font-size:14px;font-weight:700}.ticket th,.ticket td{border:none;padding:4px 2px;color:#111}
+  .ticket table{font-size:12.5px;font-weight:700;width:100%}.ticket th{font-size:10.5px;letter-spacing:.02em}.ticket th,.ticket td{border:none;padding:4px 2px;color:#111;vertical-align:top}.ticket td.num,.ticket th.num{white-space:nowrap}
   .ticket .ttotal{text-align:right;font-weight:800;font-size:18px}
   .ticket .foot{text-align:center;font-size:13px;margin-top:10px;text-transform:uppercase;letter-spacing:.05em;font-weight:700}
   .banner{background:var(--soft);border:1px solid var(--line);color:#333;border-radius:var(--radius);padding:13px 15px;font-size:14px;margin-bottom:14px;line-height:1.45}
@@ -841,7 +841,7 @@ $('mainnav').addEventListener('click', e=>{
 function ticketHtml(t){
   const fecha = t.creadoEn && t.creadoEn.toDate ? t.creadoEn.toDate() : new Date();
   const items = (t.items||[]).map(i=>
-    '<tr><td>'+esc(i.nombre)+(variante(i)?'<br><small>'+esc(variante(i))+'</small>':'')+'</td><td style="text-align:center">'+i.cantidad+'</td><td style="text-align:right">'+money(i.cantidad*i.precio)+'</td></tr>').join('');
+    '<tr><td>'+esc(i.nombre)+(variante(i)?'<br><small>'+esc(variante(i))+'</small>':'')+'</td><td class="num" style="text-align:center">'+i.cantidad+'</td><td class="num" style="text-align:right">'+money(i.precio)+'</td><td class="num" style="text-align:right">'+money(i.cantidad*i.precio)+'</td></tr>').join('');
   let extra = '';
   if(t.tipo==='apartado'){
     const pagos = (t.pagos||[]).map(pg=>esc(pg.tipo==='anticipo'?'Anticipo':pg.tipo==='liquidacion'?'Liquidación':'Abono')+' '+esc(pg.fecha||'')+' ('+esc(pg.metodo||'')+'): '+money(pg.monto)).join('<br>');
@@ -858,7 +858,7 @@ function ticketHtml(t){
     '<div style="text-align:center;font-size:13px;font-weight:700">'+(t.tipo==='apartado'?'Apartado · Tienda física':t.negocio==='online'?'Pedido online':'Tienda física')+' · Folio '+esc(t.folio||'')+'<br>'+
     fecha.toLocaleString('es-MX',{dateStyle:'short',timeStyle:'short'})+
     (t.clienteNombre?'<br>Cliente: '+esc(t.clienteNombre):'')+'</div><hr>'+
-    '<table><thead><tr><th>PRODUCTO</th><th style="text-align:center">CANTIDAD</th><th style="text-align:right">PRECIO</th></tr></thead><tbody>'+items+'</tbody></table><hr>'+
+    '<table><thead><tr><th>PRODUCTO</th><th class="num" style="text-align:center">CANT.</th><th class="num" style="text-align:right">P. UNITARIO</th><th class="num" style="text-align:right">TOTAL</th></tr></thead><tbody>'+items+'</tbody></table><hr>'+
     '<div class="ttotal">TOTAL '+money(t.total)+'</div>'+extra+
     '<div class="foot">'+esc(t.mensaje||MENSAJE_TICKET)+'<br>Gracias por tu compra</div></div>';
 }
@@ -895,7 +895,7 @@ function nuevaVenta(){
 function textoTicket(t){
   const fecha = t.creadoEn && t.creadoEn.toDate ? t.creadoEn.toDate() : new Date();
   const titulo = t.tipo==='apartado' ? 'Apartado · Tienda física' : t.negocio==='online' ? 'Pedido online' : 'Tienda física';
-  const lineas = (t.items||[]).map(i=>'• '+i.nombre+(variante(i)?' '+variante(i):'')+' x'+i.cantidad+' — *'+money(i.cantidad*i.precio)+'*').join('\n');
+  const lineas = (t.items||[]).map(i=>'• '+i.nombre+(variante(i)?' '+variante(i):'')+' x'+i.cantidad+' — '+money(i.precio)+' c/u = *'+money(i.cantidad*i.precio)+'*').join('\n');
   let extra = '';
   if(t.tipo==='apartado'){
     extra = '\n*APARTADO · '+(ESTADOS[t.estado]||t.estado||'')+'*\n'+
@@ -934,10 +934,13 @@ async function compartirTicketPDF(btn){
     const fecha = t.creadoEn && t.creadoEn.toDate ? t.creadoEn.toDate() : new Date();
     doc.setFont('helvetica','normal'); centro(fecha.toLocaleString('es-MX',{dateStyle:'short',timeStyle:'short'}));
     if(t.clienteNombre) centro('Cliente: '+t.clienteNombre);
-    y+=2; doc.line(6,y,74,y); y+=7;
+    y+=2; doc.line(6,y,74,y); y+=6;
+    doc.setFont('helvetica','bold'); doc.setFontSize(8);
+    doc.text('PRODUCTO',6,y); doc.text('CANT.',42,y,{align:'center'}); doc.text('P. UNITARIO',58,y,{align:'right'}); doc.text('TOTAL',74,y,{align:'right'}); y+=6;
+    doc.setFont('helvetica','normal'); doc.setFontSize(9);
     (t.items||[]).forEach(i=>{
-      const nombre = doc.splitTextToSize(i.nombre+(variante(i)?' '+variante(i):''), 44);
-      nombre.forEach((n,idx)=>{ doc.text(n,6,y); if(idx===0){ doc.text('x'+i.cantidad,58,y,{align:'center'}); doc.text(money(i.cantidad*i.precio),74,y,{align:'right'}); } y+=5.5; });
+      const nombre = doc.splitTextToSize(i.nombre+(variante(i)?' '+variante(i):''), 30);
+      nombre.forEach((n,idx)=>{ doc.text(n,6,y); if(idx===0){ doc.text(String(i.cantidad),42,y,{align:'center'}); doc.text(money(i.precio),58,y,{align:'right'}); doc.text(money(i.cantidad*i.precio),74,y,{align:'right'}); } y+=5; });
     });
     doc.line(6,y,74,y); y+=8;
     doc.setFont('helvetica','bold'); doc.setFontSize(13); linea('TOTAL', money(t.total));
