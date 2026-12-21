@@ -283,6 +283,8 @@
     <button data-screen="venta" data-roles="admin fisico">Venta física</button>
     <button data-screen="apartados" data-roles="admin fisico">Apartados</button>
     <button data-screen="pedido" data-roles="admin online">Pedido online</button>
+    <button data-screen="cotizaciones" data-roles="admin online">Cotizaciones</button>
+    <button data-screen="gastos" data-roles="admin online">Gastos</button>
     <button data-screen="clientes" data-roles="admin fisico online">Clientes</button>
     <button data-screen="inventario">Inventario</button>
     <button data-screen="historial">Historial</button>
@@ -414,7 +416,7 @@
 
   <section class="screen" id="screen-pedido">
     <h2>Nuevo pedido online</h2>
-    <p class="hint">Busca al cliente por teléfono o nombre.</p>
+    <p class="hint">Trabaja por proyecto: agrega prendas base si las tienes o artículos personalizados con descripción libre (ej. mantel del cliente, solo estampado). El inventario es opcional y puede estar en cero.</p>
     <div class="cols">
       <div class="card">
         <label>Buscar cliente por teléfono o nombre</label>
@@ -422,6 +424,8 @@
         <div class="searchresults" id="clientResults"></div>
         <label>Nombre *</label><input id="clientName" placeholder="Nombre del cliente">
         <label>Teléfono / WhatsApp *</label><input id="clientPhone" inputmode="tel" placeholder="10 dígitos">
+        <label>Tipo de precio</label>
+        <select id="orderTipoPrecio"><option value="menudeo">Menudeo</option><option value="mayoreo">Mayoreo</option></select>
         <label>Origen</label>
         <select id="orderOrigin"><option>WhatsApp</option><option>Instagram</option><option>Facebook</option><option>Otro</option></select>
         <label>Fecha de entrega</label><input id="orderDate" type="date">
@@ -436,6 +440,15 @@
         <div id="orderPosList"><p class="empty">Cargando catálogo…</p></div>
         <button class="btn small" onclick="cargarCatalogoOnline(true)">Actualizar productos</button>
         <div style="height:10px"></div>
+        <div class="label">Artículo personalizado (sin stock)</div>
+        <label>Descripción libre</label>
+        <input id="orderCustomDesc" placeholder="Ej. Mantel del cliente, solo estampado / Playera manga corta anime">
+        <div class="row">
+          <div class="grow"><label>Cantidad</label><input id="orderCustomQty" type="number" min="1" value="1"></div>
+          <div class="grow"><label>Precio unitario $</label><input id="orderCustomPrice" type="number" min="0" placeholder="$0"></div>
+        </div>
+        <button class="btn" style="width:100%;margin-top:10px" onclick="agregarPersonalizadoPedido()">+ Agregar personalizado al pedido</button>
+        <div style="height:10px"></div>
         <div class="label">En el pedido</div>
         <div id="orderCartList"><p class="empty">Toca un producto de arriba para agregarlo</p></div>
         <div class="row">
@@ -443,17 +456,87 @@
           <div class="grow"><label>Descuento %</label><input id="orderDescPct" type="number" min="0" max="100" value="0" oninput="renderOrderCart()"></div>
         </div>
         <p class="hint" id="orderDescHint" style="text-align:right;margin:6px 0 0"></p>
+        <div class="label" style="margin-top:10px">Costo de producción (solo interno, no sale en ticket)</div>
+        <div class="row">
+          <div class="grow"><label>Metros DTF estimados</label><input id="orderMetrosDTF" type="number" min="0" step="0.1" value="0" oninput="renderOrderCart()"></div>
+          <div class="grow"><label>Otros costos $</label><input id="orderOtrosCostos" type="number" min="0" value="0" oninput="renderOrderCart()"></div>
+        </div>
+        <p class="hint" id="orderCostoHint" style="text-align:right;margin:6px 0 0"></p>
         <label>Anticipo</label><input id="orderDeposit" type="number" value="0" min="0" oninput="renderOrderCart()">
         <label>Método de pago del anticipo</label>
         <select id="orderDepositMethod"><option value="efectivo">Efectivo</option><option value="tarjeta">Tarjeta</option><option value="transferencia">Transferencia</option></select>
         <label>Estado</label>
         <select id="orderStatus"><option value="nuevo">Nuevo</option><option value="en_diseno">En diseño</option><option value="produccion">Producción</option><option value="listo">Listo</option><option value="entregado">Entregado</option></select>
         <div class="total">TOTAL <span id="orderTotal">$0</span></div>
-        <p class="hint" style="text-align:right">Saldo: <b id="orderBalance">$0</b> · el inventario se aparta al guardar</p>
-        <button class="btn primary" id="guardarPedidoBtn" style="width:100%">Guardar pedido y apartar inventario</button>
+        <p class="hint" style="text-align:right">Saldo: <b id="orderBalance">$0</b> · solo las prendas base apartan inventario; lo personalizado no exige stock</p>
+        <button class="btn primary" id="guardarPedidoBtn" style="width:100%">Guardar pedido</button>
         <div id="pedidoGuardado" style="margin-top:12px"></div>
       </div>
     </div>
+  </section>
+
+
+  <section class="screen" id="screen-cotizaciones">
+    <h2>Cotizaciones</h2>
+    <p class="hint">Cotiza sin afectar inventario, ventas ni saldos. Si el cliente acepta, convierte la cotización en pedido con anticipo y luego liquida con abonos como siempre.</p>
+    <div class="cols">
+      <div class="card">
+        <div class="label" id="cotFormTitulo">Nueva cotización</div>
+        <label>Nombre del cliente *</label><input id="cotCliente" placeholder="Nombre del cliente">
+        <label>Teléfono / WhatsApp (opcional)</label><input id="cotTelefono" inputmode="tel" placeholder="10 dígitos, si ya lo tienes">
+        <label>Tipo de precio</label>
+        <select id="cotTipoPrecio"><option value="menudeo">Menudeo</option><option value="mayoreo">Mayoreo</option></select>
+        <label>Vigencia (opcional)</label><input id="cotVigencia" type="date">
+        <label>Notas</label><textarea id="cotNotas" rows="2" placeholder="Ej. diseño grande atrás, entrega aprox. una semana"></textarea>
+      </div>
+      <div class="card">
+        <div class="label">Prendas base (opcional)</div>
+        <label>Buscar prenda base</label>
+        <input id="cotSearch" placeholder="Ej. polo, manga corta, lisa…">
+        <div id="cotPosList"><p class="empty">Cargando catálogo…</p></div>
+        <button class="btn small" onclick="cargarCatalogoOnline(true)">Actualizar prendas base</button>
+        <div style="height:10px"></div>
+        <div class="label">Artículo personalizado (sin stock)</div>
+        <label>Descripción libre</label>
+        <input id="cotCustomDesc" placeholder="Ej. Mantel del cliente, solo estampado">
+        <div class="row">
+          <div class="grow"><label>Cantidad</label><input id="cotCustomQty" type="number" min="1" value="1"></div>
+          <div class="grow"><label>Precio unitario $</label><input id="cotCustomPrice" type="number" min="0" placeholder="$0"></div>
+        </div>
+        <button class="btn" style="width:100%;margin-top:10px" onclick="agregarPersonalizadoCotizacion()">+ Agregar personalizado a la cotización</button>
+        <div style="height:10px"></div>
+        <div class="label">En la cotización</div>
+        <div id="cotCartList"><p class="empty">Agrega prendas base o artículos personalizados</p></div>
+        <div class="row">
+          <div class="grow"><label>Descuento $</label><input id="cotDescMonto" type="number" min="0" value="0" oninput="renderCotCart()"></div>
+          <div class="grow"><label>Descuento %</label><input id="cotDescPct" type="number" min="0" max="100" value="0" oninput="renderCotCart()"></div>
+        </div>
+        <p class="hint" id="cotDescHint" style="text-align:right;margin:6px 0 0"></p>
+        <div class="label" style="margin-top:10px">Costo de producción (solo interno, no sale en la cotización)</div>
+        <div class="row">
+          <div class="grow"><label>Metros DTF estimados</label><input id="cotMetrosDTF" type="number" min="0" step="0.1" value="0" oninput="renderCotCart()"></div>
+          <div class="grow"><label>Otros costos $</label><input id="cotOtrosCostos" type="number" min="0" value="0" oninput="renderCotCart()"></div>
+        </div>
+        <p class="hint" id="cotCostoHint" style="text-align:right;margin:6px 0 0"></p>
+        <div class="total">TOTAL <span id="cotTotal">$0</span></div>
+        <button class="btn primary" id="guardarCotizacionBtn" style="width:100%" onclick="guardarCotizacion(this)">Guardar cotización</button>
+        <button class="btn hidden" id="cancelarEditarCotBtn" style="width:100%;margin-top:8px" onclick="cancelarEditarCotizacion()">Cancelar edición</button>
+        <div id="cotGuardada" style="margin-top:12px"></div>
+      </div>
+    </div>
+    <div style="height:14px"></div>
+    <div class="card">
+      <div class="row"><span class="label grow">Cotizaciones recientes</span>
+      <button class="btn small" onclick="cargarCotizaciones(true)">Actualizar</button></div>
+      <div class="row" style="margin-top:10px">
+        <input id="cotBuscar" class="grow" placeholder="Buscar folio C-0001, nombre o teléfono…" oninput="renderCotizaciones()">
+        <select id="cotFiltroEstado" class="grow" onchange="renderCotizaciones()"><option value="">Todo estado</option><option value="pendiente">Pendiente</option><option value="aceptada">Aceptada</option><option value="rechazada">Rechazada</option><option value="convertida">Convertida</option></select>
+      </div>
+      <div id="cotList"><p class="empty">Cargando…</p></div>
+      <p class="hint" style="margin-top:10px">Se cargan máximo 50 recientes para cuidar la cuota gratuita. Una cotización no suma ventas, saldos ni corte hasta convertirla en pedido.</p>
+    </div>
+    <div style="height:14px"></div>
+    <div id="cotTicketWrap"></div>
   </section>
 
   <section class="screen" id="screen-clientes">
@@ -505,6 +588,7 @@
       </div>
       <button class="refreshbtn" onclick="cargarInventario(invActual,true)" aria-label="Actualizar">↻</button>
     </div>
+    <p class="hint hidden" id="invOnlineHint">Online son <b>prendas base / lisas</b>: stock base opcional, puede estar en cero. Los pedidos personalizados no se bloquean por falta de stock; surtes conforme te piden.</p>
     <div class="texttabs" id="invAccionChips" role="tablist" aria-label="Acción de inventario">
       <button class="invaccion active" data-accion="existencias">Existencias</button>
       <button class="invaccion" data-accion="alta">Alta de producto</button>
@@ -576,6 +660,46 @@
     </div>
   </section>
 
+
+
+  <section class="screen" id="screen-gastos">
+    <h2>Gastos online</h2>
+    <p class="hint">Registra compras de playeras, DTF ($190 por metro lineal de 58 cm), operación y envíos. Mándame los tickets y yo te los registro, o captúralos aquí. No afecta el corte de caja.</p>
+    <div class="cols">
+      <div class="card">
+        <div class="label">Registrar gasto</div>
+        <label>Fecha</label><input id="gastoFecha" type="date">
+        <label>Concepto *</label><input id="gastoConcepto" placeholder="Ej. Playeras EuroCotton / DTF 2 metros">
+        <label>Categoría</label>
+        <select id="gastoCategoria"><option>Playeras/prendas</option><option>DTF</option><option>Operación</option><option>Envíos</option><option>Otro</option></select>
+        <label>Monto $ *</label><input id="gastoMonto" type="number" min="0" placeholder="$0">
+        <label>Proveedor</label><input id="gastoProveedor" placeholder="Ej. EuroCotton">
+        <label>Método de pago</label>
+        <select id="gastoMetodo"><option value="efectivo">Efectivo</option><option value="tarjeta">Tarjeta</option><option value="transferencia">Transferencia</option><option value="otro">Otro</option></select>
+        <div class="row">
+          <div class="grow"><label>Metros DTF (si aplica)</label><input id="gastoMetros" type="number" min="0" step="0.1" placeholder="0"></div>
+          <div class="grow"><label>Piezas (si aplica)</label><input id="gastoPiezas" type="number" min="0" placeholder="0"></div>
+        </div>
+        <label>Referencia de ticket / notas</label><textarea id="gastoNotas" rows="2" placeholder="Folio del ticket, pedido relacionado…"></textarea>
+        <div style="height:12px"></div>
+        <button class="btn primary" style="width:100%" onclick="guardarGasto(this)">Guardar gasto</button>
+      </div>
+      <div class="card">
+        <div class="label">Análisis del año</div>
+        <div class="row" style="margin-top:10px">
+          <select id="gastoAnio" class="grow" onchange="cargarGastos(true)"></select>
+          <button class="btn" onclick="cargarGastos(true)">Actualizar</button>
+        </div>
+        <div id="gastoAnalisis" style="margin-top:12px"><p class="empty">Cargando…</p></div>
+      </div>
+    </div>
+    <div style="height:14px"></div>
+    <div class="card">
+      <div class="label">Gastos del año</div>
+      <div id="gastoList"><p class="empty">Cargando…</p></div>
+      <p class="hint" style="margin-top:10px">Consulta acotada a 500 gastos para cuidar la cuota gratuita.</p>
+    </div>
+  </section>
 
   <section class="screen" id="screen-historial">
     <h2>Historial</h2>
@@ -813,10 +937,10 @@ function puedeVer(negocio){
   if (usuario.rol==='admin') return true;
   return usuario.rol===negocio;
 }
-const ESTADOS = {nuevo:'Nuevo',en_diseno:'En diseño',produccion:'Producción',listo:'Listo',entregado:'Entregado',cancelado:'Cancelado',apartado:'Apartado',liquidado:'Liquidado',pagada:'Pagada'};
+const ESTADOS = {nuevo:'Nuevo',en_diseno:'En diseño',produccion:'Producción',listo:'Listo',entregado:'Entregado',cancelado:'Cancelado',apartado:'Apartado',liquidado:'Liquidado',pagada:'Pagada',pendiente:'Pendiente',aceptada:'Aceptada',rechazada:'Rechazada',convertida:'Convertida'};
 function tagEstado(e){
-  const cls = e==='listo'||e==='entregado'||e==='liquidado'||e==='pagada' ? 'green'
-    : e==='cancelado' ? 'red' : e==='produccion' ? 'amber' : 'blue';
+  const cls = e==='listo'||e==='entregado'||e==='liquidado'||e==='pagada'||e==='aceptada'||e==='convertida' ? 'green'
+    : e==='cancelado'||e==='rechazada' ? 'red' : e==='produccion'||e==='pendiente' ? 'amber' : 'blue';
   return '<span class="tag '+cls+'">'+esc(ESTADOS[e]||e)+'</span>';
 }
 
@@ -961,6 +1085,8 @@ function go(id){
   if(id==='dashboard') cargarDashboard();
   if(id==='venta') cargarCatalogoFisico();
   if(id==='pedido') cargarCatalogoOnline();
+  if(id==='cotizaciones'){ cargarCatalogoOnline(); cargarCotizaciones(); }
+  if(id==='gastos') cargarGastos();
   if(id==='clientes') cargarClientes();
   if(id==='inventario') cargarInventario(invActual);
   if(id==='historial' && !$('histList').dataset.cargado) cargarHistorialDia(hoyDia());
@@ -982,16 +1108,22 @@ function ticketHtml(t){
     const pagos = (t.pagos||[]).map(pg=>esc(pg.tipo==='anticipo'?'Anticipo':pg.tipo==='liquidacion'?'Liquidación':'Abono')+' '+esc(pg.fecha||'')+' ('+esc(pg.metodo||'')+'): '+money(pg.monto)).join('<br>');
     extra = '<hr><div style="font-size:14px;font-weight:700">APARTADO · '+esc(ESTADOS[t.estado]||t.estado||'')+'<br>'+pagos+
       '<br>Saldo pendiente: '+money(t.saldo)+(t.fechaLimite?'<br>Fecha límite: '+esc(t.fechaLimite):'')+'</div>';
+  } else if(t.tipo==='cotizacion'){
+    extra = '<hr><div style="font-size:14px;font-weight:700">COTIZACIÓN · '+esc(ESTADOS[t.estado]||t.estado||'')+
+      (t.tipoPrecio?'<br>Precio: '+esc(t.tipoPrecio==='mayoreo'?'Mayoreo':'Menudeo'):'')+
+      (t.vigencia?'<br>Vigencia: '+esc(t.vigencia):'')+
+      (t.pedidoFolio?'<br>Convertida en pedido: '+esc(t.pedidoFolio):'')+
+      (t.notas?'<br>'+esc(t.notas):'')+'</div>';
   } else if(t.negocio==='online'){
     const pagos = (t.pagos||[]).map(pg=>esc(pg.tipo==='anticipo'?'Anticipo':pg.tipo==='liquidacion'?'Liquidación':'Abono')+' '+esc(pg.fecha||'')+' ('+esc(pg.metodo||'')+'): '+money(pg.monto)).join('<br>');
-    extra = '<hr><div style="font-size:14px;font-weight:700">'+(pagos?pagos+'<br>':'Anticipo: '+money(t.anticipo)+'<br>')+'Saldo: '+money(t.saldo)+
-      (t.fechaEntrega?'<br>Entrega: '+esc(t.fechaEntrega):'')+'</div>';
+    extra = '<hr><div style="font-size:14px;font-weight:700">'+(t.tipoPrecio?'Precio: '+esc(t.tipoPrecio==='mayoreo'?'Mayoreo':'Menudeo')+'<br>':'')+(pagos?pagos+'<br>':'Anticipo: '+money(t.anticipo)+'<br>')+'Saldo: '+money(t.saldo)+
+      (t.fechaEntrega?'<br>Entrega: '+esc(t.fechaEntrega):'')+(t.cotizacionFolio?'<br>De la cotización: '+esc(t.cotizacionFolio):'')+'</div>';
   } else if(t.metodoPago){
     extra = '<div style="font-size:13px;font-weight:700">Pago: '+esc(t.metodoPago)+
       (t.pagaCon?' · Pagó con '+money(t.pagaCon)+' · Cambio '+money(t.cambio||0):'')+'</div>';
   }
   return '<div class="ticket"><img class="logoimg" src="image.png" alt="Vir~Us Urban" onerror="this.outerHTML=\'<div class=&quot;tbrand&quot;>Vir~Us Urban</div>\'">'+
-    '<div style="text-align:center;font-size:13px;font-weight:700">'+(t.tipo==='apartado'?'Apartado · Tienda física':t.negocio==='online'?'Pedido online':'Tienda física')+' · Folio '+esc(t.folio||'')+'<br>'+
+    '<div style="text-align:center;font-size:13px;font-weight:700">'+(t.tipo==='cotizacion'?'Cotización online':t.tipo==='apartado'?'Apartado · Tienda física':t.negocio==='online'?'Pedido online':'Tienda física')+' · Folio '+esc(t.folio||'')+'<br>'+
     fecha.toLocaleString('es-MX',{dateStyle:'short',timeStyle:'short'})+
     (t.clienteNombre?'<br>Cliente: '+esc(t.clienteNombre):'')+'</div><hr>'+
     '<table><thead><tr><th>PRODUCTO</th><th class="num" style="text-align:center">CANT.</th><th class="num" style="text-align:right">P. UNITARIO</th><th class="num" style="text-align:right">TOTAL</th></tr></thead><tbody>'+items+'</tbody></table><hr>'+
@@ -1001,23 +1133,23 @@ function ticketHtml(t){
     '<div class="ttotal">TOTAL '+money(t.total)+'</div>'+extra+
     (t.estado==='devuelta' ? '<div style="text-align:center;font-weight:900;color:var(--red);margin-top:8px">DEVUELTA'+(t.motivoDevolucion?' · '+esc(t.motivoDevolucion):'')+'</div>' : '')+
     (t.estado==='cancelado' ? '<div style="text-align:center;font-weight:900;color:var(--red);margin-top:8px">CANCELADO</div>' : '')+
-    '<div class="foot">'+esc(t.mensaje||MENSAJE_TICKET)+'<br>Gracias por tu compra</div></div>';
+    '<div class="foot">'+(t.tipo==='cotizacion'?'Cotización sin compromiso · precios sujetos a vigencia':esc(t.mensaje||MENSAJE_TICKET)+'<br>Gracias por tu compra')+'</div></div>';
 }
 let ticketActual = null;
 function mostrarTicket(t, contenedorId){
   ticketActual = t;
   if(contenedorId && $(contenedorId)) $(contenedorId).innerHTML = ticketHtml(t);
   $('printArea').innerHTML = ticketHtml(t);
-  $('ticketModalHead').textContent = '✓ '+(t.tipo==='apartado'?'Apartado':t.negocio==='online'?'Pedido':'Venta')+' '+(t.folio||'')+' · Total '+money(t.total)+(t.tipo==='apartado'?' · Saldo '+money(t.saldo):'');
+  $('ticketModalHead').textContent = '✓ '+(t.tipo==='cotizacion'?'Cotización':t.tipo==='apartado'?'Apartado':t.negocio==='online'?'Pedido':'Venta')+' '+(t.folio||'')+' · Total '+money(t.total)+(t.tipo==='apartado'?' · Saldo '+money(t.saldo):'');
   $('ticketModalBody').innerHTML = ticketHtml(t);
-  $('ticketModalNuevaBtn').textContent = t.tipo==='apartado' ? 'Guardar ticket y nuevo apartado' : t.negocio==='online' ? 'Guardar comprobante y cerrar' : 'Guardar ticket y nueva venta';
+  $('ticketModalNuevaBtn').textContent = t.tipo==='cotizacion' ? 'Guardar cotización y cerrar' : t.tipo==='apartado' ? 'Guardar ticket y nuevo apartado' : t.negocio==='online' ? 'Guardar comprobante y cerrar' : 'Guardar ticket y nueva venta';
   const telTicket = normTelefono(t.clienteTelefono||'');
   $('ticketWhatsBtn').disabled = telTicket.length!==10;
   $('ticketWhatsBtn').textContent = telTicket.length===10 ? 'Enviar por WhatsApp al '+telTicket : 'Enviar por WhatsApp';
   $('ticketPdfBtn').disabled = false;
   $('ticketPdfBtn').textContent = 'Compartir PDF';
   $('ticketWhatsHint').textContent = telTicket.length===10
-    ? 'WhatsApp se abre en el chat del cliente con el ticket en texto, listo para darle enviar. Compartir PDF adjunta el archivo y eliges el contacto.'
+    ? 'WhatsApp se abre en el chat del cliente con '+(t.tipo==='cotizacion'?'la cotización':'el ticket')+' en texto, listo para darle enviar. Compartir PDF adjunta el archivo y eliges el contacto.'
     : 'Sin teléfono del cliente no se puede enviar por WhatsApp. Compartir PDF sí está disponible.';
   $('ticketModalOverlay').classList.add('open');
   document.body.style.overflow = 'hidden';
@@ -1027,7 +1159,7 @@ function cerrarTicketModal(){
   document.body.style.overflow = '';
 }
 function nuevaVenta(){
-  if(ticketActual && ticketActual.negocio==='online' && ticketActual.tipo!=='apartado'){ cerrarTicketModal(); return; }
+  if(ticketActual && ticketActual.negocio==='online' && ticketActual.tipo!=='apartado'){ cerrarTicketModal(); if(ticketActual.tipo==='cotizacion') go('cotizaciones'); return; }
   const destino = ticketActual && ticketActual.tipo==='apartado' ? 'apartados' : 'venta';
   cerrarTicketModal();
   go(destino);
@@ -1035,26 +1167,28 @@ function nuevaVenta(){
 }
 function textoTicket(t){
   const fecha = t.creadoEn && t.creadoEn.toDate ? t.creadoEn.toDate() : new Date();
-  const titulo = t.tipo==='apartado' ? 'Apartado · Tienda física' : t.negocio==='online' ? 'Pedido online' : 'Tienda física';
+  const titulo = t.tipo==='cotizacion' ? 'Cotización online' : t.tipo==='apartado' ? 'Apartado · Tienda física' : t.negocio==='online' ? 'Pedido online' : 'Tienda física';
   const lineas = (t.items||[]).map(i=>'• '+i.nombre+(variante(i)?' '+variante(i):'')+' x'+i.cantidad+' — '+money(i.precio)+' c/u = *'+money(i.cantidad*i.precio)+'*').join('\n');
   let extra = '';
   if(t.tipo==='apartado'){
     extra = '\n*APARTADO · '+(ESTADOS[t.estado]||t.estado||'')+'*\n'+
       (t.pagos||[]).map(pg=>(pg.tipo==='anticipo'?'Anticipo':pg.tipo==='liquidacion'?'Liquidación':'Abono')+' '+pg.fecha+' ('+(pg.metodo||'')+'): *'+money(pg.monto)+'*').join('\n')+
       '\n*Saldo pendiente: '+money(t.saldo)+'*'+(t.fechaLimite?'\nFecha límite: '+t.fechaLimite:'');
+  } else if(t.tipo==='cotizacion'){
+    extra = '\n*COTIZACIÓN · '+(ESTADOS[t.estado]||t.estado||'')+'*'+(t.tipoPrecio?'\nPrecio: '+(t.tipoPrecio==='mayoreo'?'Mayoreo':'Menudeo'):'')+(t.vigencia?'\nVigencia: '+t.vigencia:'')+(t.notas?'\n'+t.notas:'');
   } else if(t.negocio==='online'){
     const pagos = (t.pagos||[]).map(pg=>(pg.tipo==='anticipo'?'Anticipo':pg.tipo==='liquidacion'?'Liquidación':'Abono')+' '+pg.fecha+' ('+(pg.metodo||'')+'): *'+money(pg.monto)+'*').join('\n');
-    extra = '\n'+(pagos?pagos+'\n':'Anticipo: *'+money(t.anticipo)+'*\n')+'*Saldo: '+money(t.saldo)+'*'+(t.fechaEntrega?'\nEntrega: '+t.fechaEntrega:'');
+    extra = '\n'+(t.tipoPrecio?'Precio: '+(t.tipoPrecio==='mayoreo'?'Mayoreo':'Menudeo')+'\n':'')+(pagos?pagos+'\n':'Anticipo: *'+money(t.anticipo)+'*\n')+'*Saldo: '+money(t.saldo)+'*'+(t.fechaEntrega?'\nEntrega: '+t.fechaEntrega:'');
   } else if(t.metodoPago){
     extra = '\nPago: '+t.metodoPago+(t.pagaCon?' · Pagó con '+money(t.pagaCon)+' · Cambio '+money(t.cambio||0):'');
   }
-  return '*VIRUS URBAN*\n_Ticket de compra_\n'+titulo+'\nFolio: *'+(t.folio||'')+'*\nFecha: '+
+  return '*VIRUS URBAN*\n_'+(t.tipo==='cotizacion'?'Cotización':'Ticket de compra')+'_\n'+titulo+'\nFolio: *'+(t.folio||'')+'*\nFecha: '+
     fecha.toLocaleString('es-MX',{dateStyle:'short',timeStyle:'short'})+
     (t.clienteNombre?'\nCliente: '+t.clienteNombre:'')+
     '\n----------------\n'+lineas+'\n----------------\n'+
     (Number(t.descuento||0)>0 ? 'Subtotal: '+money(t.subtotal!=null?t.subtotal:Number(t.total)+Number(t.descuento))+'\nDescuento: -'+money(t.descuento)+'\n' : '')+
     '*TOTAL: '+money(t.total)+'*'+extra+
-    '\n\n_'+(t.mensaje||MENSAJE_TICKET)+'_\n¡Gracias por tu compra!';
+    '\n\n_'+(t.tipo==='cotizacion'?'Cotización sin compromiso · precios sujetos a vigencia':(t.mensaje||MENSAJE_TICKET))+'_'+(t.tipo==='cotizacion'?'':'\n¡Gracias por tu compra!');
 }
 function enviarTicketWhatsApp(){
   const t = ticketActual; if(!t) return;
@@ -1082,7 +1216,7 @@ async function compartirTicketPDF(btn){
     const linea = (a,b)=>{ doc.text(String(a), 6, y); if(b!=null) doc.text(String(b), 74, y, {align:'right'}); y+=6; };
     doc.setFont('helvetica','bold'); doc.setFontSize(16); centro('Virus Urban');
     doc.setFontSize(10);
-    centro((t.tipo==='apartado'?'Apartado · Tienda física':t.negocio==='online'?'Pedido online':'Tienda física')+' · Folio '+(t.folio||''));
+    centro((t.tipo==='cotizacion'?'Cotización online':t.tipo==='apartado'?'Apartado · Tienda física':t.negocio==='online'?'Pedido online':'Tienda física')+' · Folio '+(t.folio||''));
     const fecha = t.creadoEn && t.creadoEn.toDate ? t.creadoEn.toDate() : new Date();
     doc.setFont('helvetica','normal'); centro(fecha.toLocaleString('es-MX',{dateStyle:'short',timeStyle:'short'}));
     if(t.clienteNombre) centro('Cliente: '+t.clienteNombre);
@@ -1105,7 +1239,11 @@ async function compartirTicketPDF(btn){
     if(t.tipo==='apartado'){
       (t.pagos||[]).forEach(pg=>linea((pg.tipo==='anticipo'?'Anticipo':pg.tipo==='liquidacion'?'Liquidación':'Abono')+' '+pg.fecha, money(pg.monto)));
       doc.setFont('helvetica','bold'); linea('Saldo pendiente', money(t.saldo));
+    } else if(t.tipo==='cotizacion'){
+      if(t.tipoPrecio) linea('Precio', t.tipoPrecio==='mayoreo'?'Mayoreo':'Menudeo');
+      if(t.vigencia) linea('Vigencia', t.vigencia);
     } else if(t.negocio==='online'){
+      if(t.tipoPrecio) linea('Precio', t.tipoPrecio==='mayoreo'?'Mayoreo':'Menudeo');
       if((t.pagos||[]).length) t.pagos.forEach(pg=>linea((pg.tipo==='anticipo'?'Anticipo':pg.tipo==='liquidacion'?'Liquidación':'Abono')+' '+pg.fecha, money(pg.monto)));
       else linea('Anticipo', money(t.anticipo));
       doc.setFont('helvetica','bold'); linea('Saldo', money(t.saldo));
@@ -1113,12 +1251,12 @@ async function compartirTicketPDF(btn){
       linea('Pago', t.metodoPago);
       if(t.pagaCon){ linea('Pagó con', money(t.pagaCon)); linea('Cambio', money(t.cambio||0)); }
     }
-    y+=4; doc.setFont('helvetica','normal'); centro(t.mensaje||MENSAJE_TICKET); centro('Gracias por tu compra');
-    const nombreArchivo = 'Ticket-'+(t.folio||'VirusUrban')+'.pdf';
+    y+=4; doc.setFont('helvetica','normal'); if(t.tipo==='cotizacion'){ centro('Cotización sin compromiso'); centro('Precios sujetos a vigencia'); } else { centro(t.mensaje||MENSAJE_TICKET); centro('Gracias por tu compra'); }
+    const nombreArchivo = (t.tipo==='cotizacion'?'Cotizacion-':'Ticket-')+(t.folio||'VirusUrban')+'.pdf';
     const blob = doc.output('blob');
     const archivo = new File([blob], nombreArchivo, {type:'application/pdf'});
     if(navigator.canShare && navigator.canShare({files:[archivo]})){
-      await navigator.share({files:[archivo], title:'Ticket de compra', text:'Ticket de compra'});
+      await navigator.share({files:[archivo], title:t.tipo==='cotizacion'?'Cotización Virus Urban':'Ticket de compra', text:t.tipo==='cotizacion'?'Cotización Virus Urban':'Ticket de compra'});
       toast('Elige WhatsApp y el contacto para enviar el PDF.');
     } else {
       doc.save(nombreArchivo);
@@ -1199,7 +1337,7 @@ async function cargarDashboard(forzar){
         items = []; snap.forEach(doc=>items.push(Object.assign({id:doc.id}, doc.data())));
         cache.inventario[neg] = items;
       }
-      const bajos = items.filter(x=>x.activo!==false && Number(x.disponible||0) <= Number(x.stockMinimo==null?3:x.stockMinimo));
+      const bajos = items.filter(x=>x.activo!==false && Number(x.stockMinimo==null?3:x.stockMinimo)>0 && Number(x.disponible||0) <= Number(x.stockMinimo==null?3:x.stockMinimo));
       bajos.slice(0,8).forEach(x=>alertas.push('<div class="alertrow"><span class="tag red">Stock bajo</span><span><b>'+esc(x.nombre)+'</b> '+esc(variante(x))+' · quedan '+Number(x.disponible||0)+' ('+NEGOCIO_NOMBRE[neg]+')</span></div>'));
       if(bajos.length>8) alertas.push('<div class="alertrow"><span class="tag red">Stock bajo</span><span>y '+(bajos.length-8)+' productos más en '+NEGOCIO_NOMBRE[neg]+'</span></div>');
     }
@@ -1250,7 +1388,7 @@ async function renderMesYTop(forzar){
   }
   if(puedeVer('online')){
     const snap = await db.collection('pedidos_online').where('fechaDia','>=',desde).limit(100).get();
-    snap.forEach(doc=>{ const v=doc.data(); if(v.estado==='cancelado') return;
+    snap.forEach(doc=>{ const v=doc.data(); if(v.estado==='cancelado' || v.tipo==='cotizacion') return;
       (v.items||[]).forEach(i=>{ const k=i.nombre; conteo[k]=(conteo[k]||0)+Number(i.cantidad||0); }); });
   }
   const top = Object.entries(conteo).sort((a,b)=>b[1]-a[1]).slice(0,5);
@@ -1528,6 +1666,109 @@ $('cobrarBtn').addEventListener('click', async ()=>{
   finally{ setCargando($('cobrarBtn'), false); actualizarEstadoCobrar(); }
 });
 
+/* ============ Prendas base por modelo (EuroCotton) ============ */
+function esModelo(x){ return !!(x && (Array.isArray(x.colores) || Array.isArray(x.tallas))); }
+function claveVariante(color, talla){ return String(color||'')+'|'+String(talla||''); }
+function varianteColor(x, color){
+  return ((x&&x.variantesPorColor)||[]).find(v=>v.color===color) || null;
+}
+function tallasDeColor(x, color){
+  const v = varianteColor(x, color);
+  return v && v.tallas && v.tallas.length ? v.tallas : ((x&&x.tallas)||[]);
+}
+function costoVariante(x, talla, color){
+  const v = color ? varianteColor(x, color) : null;
+  if(v && v.costoPorTalla && v.costoPorTalla[talla]!=null) return Number(v.costoPorTalla[talla]||0);
+  if(x && x.costoPorTalla && x.costoPorTalla[talla]!=null) return Number(x.costoPorTalla[talla]||0);
+  return Number((x&&x.costo)||0);
+}
+function actualizarTallasModelo(prefijo, idx){
+  const x = (cache.catalogoOnline||[])[idx]; if(!x) return;
+  const color = ($(prefijo+'Color'+idx)||{}).value || '';
+  const selTalla = $(prefijo+'Talla'+idx); if(!selTalla) return;
+  const tallas = tallasDeColor(x, color);
+  selTalla.innerHTML = opcionesHtml(tallas, tallas.includes(selTalla.value)?selTalla.value:tallas[0]);
+}
+function actualizarTallasInventario(i){
+  const p = (window._invLista||[])[i]; if(!p) return;
+  const color = ($('invVarColor'+i)||{}).value || '';
+  const selTalla = $('invVarTalla'+i); if(!selTalla) return;
+  const tallas = tallasDeColor(p, color);
+  selTalla.innerHTML = opcionesHtml(tallas, tallas.includes(selTalla.value)?selTalla.value:tallas[0]);
+}
+function stockVariante(x, color, talla){
+  if(x && x.variantes && x.variantes[claveVariante(color,talla)])
+    return Number(x.variantes[claveVariante(color,talla)].disponible||0);
+  if(esModelo(x)) return 0;
+  return Number((x&&x.disponible)||0);
+}
+function textoBusquedaProducto(x){
+  return (x.nombre+' '+variante(x)+' '+(x.categoria||'')+' '+(x.corte||'')+' '+(x.referencia||'')+' '+
+    ((x.colores||[]).join(' '))+' '+((x.tallas||[]).join(' '))).toLowerCase();
+}
+function opcionesHtml(valores, sel){
+  return (valores||[]).map(v=>'<option value="'+esc(v)+'"'+(v===sel?' selected':'')+'>'+esc(v)+'</option>').join('');
+}
+function tarjetaModelo(x, idx, prefijo, accion){
+  const costos = Object.values(x.costoPorTalla||{}).map(Number).filter(v=>v>0);
+  const costoTxt = costos.length ? 'Costo EuroCotton: '+money(Math.min.apply(null,costos))+(Math.max.apply(null,costos)!==Math.min.apply(null,costos)?'–'+money(Math.max.apply(null,costos)):'')+' según talla' : '';
+  return '<div class="prodcard" style="align-items:flex-start"><div class="pinfo" style="flex:1 1 200px">'+
+    '<div class="pname">'+esc(x.nombre)+'</div>'+
+    '<div class="pmeta">'+esc([x.categoria,x.corte,x.referencia].filter(Boolean).join(' · '))+
+    '<br>'+(x.colores||[]).length+' colores · '+(x.tallas||[]).length+' tallas · stock base total: '+Number(x.disponible||0)+
+    (costoTxt?'<br>'+costoTxt:'')+'</div>'+
+    '<div class="row" style="margin-top:8px"><select id="'+prefijo+'Color'+idx+'" aria-label="Color" onchange="actualizarTallasModelo(\''+prefijo+'\','+idx+')" style="flex:1 1 120px;width:auto;min-height:48px">'+opcionesHtml(x.colores)+'</select>'+
+    '<select id="'+prefijo+'Talla'+idx+'" aria-label="Talla" style="flex:1 1 90px;width:auto;min-height:48px">'+opcionesHtml(tallasDeColor(x,(x.colores||[])[0]))+'</select></div></div>'+
+    '<button class="addbtn" onclick="'+accion+'('+idx+')">+ Agregar</button></div>';
+}
+async function leerInventarioItems(tx, items){
+  const porRef = {};
+  for(const item of items.filter(x=>x.productoId)){
+    if(!porRef[item.productoId]){
+      const ref = db.collection('inventario_online').doc(item.productoId);
+      const snap = await tx.get(ref);
+      porRef[item.productoId] = { ref, data: snap.exists ? snap.data() : {}, existe: snap.exists, items: [] };
+    }
+    porRef[item.productoId].items.push(item);
+  }
+  return Object.values(porRef);
+}
+/* fn(item, dispVariante, apVariante) -> {dDisp, dAp, reservado?}. Actualiza totales y mapa de variantes. */
+function escribirInventarioItems(tx, lecturas, fn){
+  lecturas.forEach(({ref, data, existe, items})=>{
+    if(!existe) return;
+    let dispTotal = Number(data.disponible||0), apTotal = Number(data.apartado||0);
+    const variantes = Object.assign({}, data.variantes||{});
+    let tocaVariantes = false;
+    items.forEach(item=>{
+      const key = claveVariante(item.color, item.talla);
+      const esVar = esModelo(data) || !!variantes[key];
+      const actual = variantes[key] || {};
+      const dispVar = esVar ? Number(actual.disponible||0) : dispTotal;
+      const apVar = esVar ? Number(actual.apartado||0) : apTotal;
+      const r = fn(item, dispVar, apVar) || {};
+      const dDisp = Number(r.dDisp||0), dAp = Number(r.dAp||0);
+      if(r.reservado!=null) item.stockReservado = r.reservado;
+      dispTotal += dDisp; apTotal += dAp;
+      if(esVar){
+        tocaVariantes = true;
+        const nd = Math.max(0, dispVar+dDisp), na = Math.max(0, apVar+dAp);
+        if(nd===0 && na===0) delete variantes[key];
+        else variantes[key] = { disponible:nd, apartado:na };
+      }
+    });
+    const upd = { disponible:Math.max(0,dispTotal), apartado:Math.max(0,apTotal), actualizadoEn:FV.serverTimestamp() };
+    if(tocaVariantes) upd.variantes = variantes;
+    tx.update(ref, upd);
+  });
+}
+function reservarInventarioItems(tx, lecturas, entregado){
+  escribirInventarioItems(tx, lecturas, (item, dispVar)=>{
+    const reservado = Math.max(0, Math.min(dispVar, Number(item.cantidad||0)));
+    return { dDisp:-reservado, dAp: entregado?0:reservado, reservado };
+  });
+}
+
 /* ============ Pedido online (varios productos) ============ */
 let orderCarrito = [];
 async function cargarCatalogoOnline(forzar){
@@ -1541,43 +1782,61 @@ async function cargarCatalogoOnline(forzar){
 }
 function renderOrderProducts(){
   const q = ($('orderSearch').value||'').trim().toLowerCase();
-  const items = (cache.catalogoOnline||[]).filter(x=>!q || (x.nombre+' '+variante(x)).toLowerCase().includes(q));
+  const items = (cache.catalogoOnline||[]).filter(x=>!q || textoBusquedaProducto(x).includes(q));
+  renderCotProducts();
   if(!items.length){
-    $('orderPosList').innerHTML = '<p class="empty">Sin productos: da de alta en Inventario (online) o ajusta la búsqueda.</p>';
+    $('orderPosList').innerHTML = '<p class="empty">Sin prendas base: puedes vender solo personalizados, o da de alta prendas lisas en Inventario (online) en cero.</p>';
     renderOrderCart(); return;
   }
   $('orderPosList').innerHTML = ((cache.catalogoOnline||[]).length>=200 && !q ? '<p class="hint">Mostrando 200 productos: usa el buscador para el resto.</p>' : '') +
     items.map(x=>{
       const idx = cache.catalogoOnline.indexOf(x);
+      if(esModelo(x)) return tarjetaModelo(x, idx, 'ord', 'agregarPedidoModelo');
       const disp = Number(x.disponible||0);
       return '<div class="prodcard" role="button" tabindex="0" onclick="agregarPedido('+idx+')">'+
         '<div class="pinfo"><div class="pname">'+esc(x.nombre)+'</div>'+
-        '<div class="pmeta">'+esc(variante(x))+(variante(x)?' · ':'')+'Disponible: '+disp+'</div></div>'+
+        '<div class="pmeta">'+esc(variante(x))+(variante(x)?' · ':'')+'Disponible: '+disp+(disp<=0?' · por surtir':'')+'</div></div>'+
         '<div class="pprice">'+money(x.precio)+'</div>'+
-        '<button class="addbtn" '+(disp<=0?'disabled':'')+' onclick="event.stopPropagation();agregarPedido('+idx+')">'+(disp<=0?'Sin stock':'+ Agregar')+'</button></div>';
+        '<button class="addbtn" onclick="event.stopPropagation();agregarPedido('+idx+')">+ Agregar</button></div>';
     }).join('');
   renderOrderCart();
 }
-document.addEventListener('input', e=>{ if(e.target && e.target.id==='orderSearch') renderOrderProducts(); });
+document.addEventListener('input', e=>{ if(e.target && e.target.id==='orderSearch') renderOrderProducts(); if(e.target && e.target.id==='cotSearch') renderCotProducts(); });
 function agregarPedido(idx){
   const x = cache.catalogoOnline[idx]; if(!x) return;
-  const found = orderCarrito.find(c=>c.id===x.id);
-  if(found){
-    if(found.cantidad >= Number(x.disponible||0)){ toast('No hay más existencia de ese producto.', true); return; }
-    found.cantidad++;
-  } else {
-    orderCarrito.push({id:x.id, productoId:x.id, nombre:x.nombre, talla:x.talla||'', color:x.color||'',
-      precio:Number(x.precio||0), costo:Number(x.costo||0), cantidad:1});
-  }
+  agregarLineaBase(orderCarrito, x, x.color||'', x.talla||'');
   renderOrderCart();
+}
+function agregarPedidoModelo(idx){
+  const x = cache.catalogoOnline[idx]; if(!x) return;
+  const color = ($('ordColor'+idx)||{}).value || (x.colores||[])[0] || '';
+  const talla = ($('ordTalla'+idx)||{}).value || (x.tallas||[])[0] || '';
+  agregarLineaBase(orderCarrito, x, color, talla);
+  renderOrderCart();
+  toast(x.nombre+' '+color+' '+talla+' agregado. Ponle precio de venta en el pedido.');
+}
+function agregarLineaBase(carrito, x, color, talla){
+  const found = carrito.find(c=>c.productoId===x.id && (c.color||'')===color && (c.talla||'')===talla);
+  if(found) found.cantidad++;
+  else carrito.push({id:x.id, productoId:x.id, personalizado:false, nombre:x.nombre, talla, color,
+    referencia:x.referencia||null, precio:Number(x.precio||0), costo:costoVariante(x,talla,color),
+    stockDisp:stockVariante(x,color,talla), cantidad:1});
 }
 function cambiarCantidadPedido(i, delta){
   const c = orderCarrito[i]; if(!c) return;
-  const x = (cache.catalogoOnline||[]).find(y=>y.id===c.id);
-  const max = x ? Number(x.disponible||0) : Infinity;
-  if(delta>0 && c.cantidad>=max){ toast('No hay más existencia de ese producto ('+max+').', true); return; }
   c.cantidad += delta;
   if(c.cantidad<=0) orderCarrito.splice(i,1);
+  renderOrderCart();
+}
+function descripcionPedido(i, valor){ if(orderCarrito[i] && valor.trim()) orderCarrito[i].nombre = valor.trim(); renderOrderCart(); }
+function agregarPersonalizadoPedido(){
+  const desc = $('orderCustomDesc').value.trim();
+  const qty = Math.max(1, Number($('orderCustomQty').value||1));
+  const precio = Number($('orderCustomPrice').value||0);
+  if(!desc){ toast('Escribe la descripción del personalizado, ej. mantel del cliente, solo estampado.', true); return; }
+  if(precio<=0){ toast('Pon el precio unitario del personalizado.', true); return; }
+  orderCarrito.push({id:null, productoId:null, personalizado:true, nombre:desc, descripcion:desc, talla:'', color:'', precio, costo:0, cantidad:qty});
+  $('orderCustomDesc').value=''; $('orderCustomQty').value='1'; $('orderCustomPrice').value='';
   renderOrderCart();
 }
 function precioPedido(i, valor){
@@ -1590,7 +1849,10 @@ function totalPedido(){ return Math.max(0, subtotalPedido() - descuentoPedido())
 function renderOrderCart(){
   const el = $('orderCartList'); if(!el) return;
   el.innerHTML = orderCarrito.length ? orderCarrito.map((c,i)=>
-    '<div class="cartrow"><div class="pinfo"><b>'+esc(c.nombre)+'</b><br><small style="color:var(--muted)">'+esc(variante(c))+'</small>'+
+    '<div class="cartrow"><div class="pinfo">'+(c.personalizado
+      ? '<input value="'+esc(c.nombre)+'" aria-label="Descripción del personalizado" style="min-height:44px;padding:8px;font-weight:700" onchange="descripcionPedido('+i+',this.value)"><br><small style="color:var(--muted)">Personalizado · sin stock</small>'
+      : '<b>'+esc(c.nombre)+'</b><br><small style="color:var(--muted)">'+esc(variante(c))+'</small>')+
+    (c.productoId?'<br><small style="color:var(--muted)">Costo prenda '+money(c.costo)+' · stock base '+(c.stockDisp||0)+(c.cantidad>Number(c.stockDisp||0)?' · resto por surtir':'')+'</small>':'')+
     '<div class="row" style="margin-top:6px"><span style="color:var(--muted);font-size:14px">P. unitario $</span>'+
     '<input type="number" min="0" value="'+c.precio+'" style="width:110px;min-height:44px;padding:8px" onchange="precioPedido('+i+',this.value)">'+
     '<b>'+money(c.cantidad*c.precio)+'</b></div></div>'+
@@ -1601,6 +1863,7 @@ function renderOrderCart(){
   const sub = subtotalPedido(), desc = descuentoPedido(), total = totalPedido();
   const anticipo = Number(($('orderDeposit')||{}).value||0);
   $('orderDescHint').textContent = desc>0 ? 'Subtotal '+money(sub)+' · Descuento -'+money(desc) : '';
+  const ch = $('orderCostoHint'); if(ch) ch.textContent = textoCostoInterno(orderCarrito, Number(($('orderMetrosDTF')||{}).value||0), Number(($('orderOtrosCostos')||{}).value||0), total);
   $('orderTotal').textContent = money(total);
   $('orderBalance').textContent = money(Math.max(0, total-anticipo));
 }
@@ -1651,41 +1914,32 @@ $('guardarPedidoBtn').addEventListener('click', async ()=>{
   const subtotal = subtotalPedido(), descuento = descuentoPedido(), total = totalPedido();
   if(!nombre){ toast('Falta el nombre del cliente.', true); return; }
   if(telefono.length!==10){ toast('El teléfono debe ser de 10 dígitos.', true); return; }
-  if(!orderCarrito.length){ toast('Agrega al menos un producto al pedido.', true); return; }
+  if(!orderCarrito.length){ toast('Agrega al menos una prenda base o un personalizado al pedido.', true); return; }
   if(orderCarrito.some(c=>c.precio<=0)){ toast('Todos los productos deben tener precio mayor a cero.', true); return; }
   if(anticipo<0 || anticipo>total){ toast('El anticipo no puede ser mayor al total.', true); return; }
   const saldo = total-anticipo, hoy = hoyDia();
-  const items = orderCarrito.map(c=>({productoId:c.id, nombre:c.nombre, talla:c.talla, color:c.color,
-    cantidad:c.cantidad, precio:c.precio, costo:Number(c.costo||0)}));
-  const costoTotal = items.reduce((s2,i)=>s2+i.cantidad*Number(i.costo||0),0);
+  const items = orderCarrito.map(c=>({productoId:c.productoId||null, personalizado:!!c.personalizado,
+    nombre:c.nombre, descripcion:c.personalizado?c.nombre:null, talla:c.talla||'', color:c.color||'',
+    referencia:c.referencia||null, cantidad:c.cantidad, precio:c.precio, costo:Number(c.costo||0)}));
+  const metrosDTF = Number($('orderMetrosDTF').value||0), otrosCostos = Number($('orderOtrosCostos').value||0);
+  const costoProd = costoProduccion(items, metrosDTF, otrosCostos);
+  const costoTotal = costoProd.total;
   const ganancia = costoTotal>0 ? Math.round((total-costoTotal)*100)/100 : 0;
   const estado = $('orderStatus').value;
   setCargando($('guardarPedidoBtn'), true, 'Guardando pedido…');
   try{
     let pedidoGuardado = null;
     await db.runTransaction(async tx=>{
-      const lecturas = [];
-      for(const item of items){
-        const ref = db.collection('inventario_online').doc(item.productoId);
-        const snap = await tx.get(ref);
-        const disp = snap.exists ? Number(snap.data().disponible||0) : 0;
-        const ap = snap.exists ? Number(snap.data().apartado||0) : 0;
-        if(disp < item.cantidad) throw new Error('Stock insuficiente de '+item.nombre+': quedan '+disp+' disponibles.');
-        lecturas.push({ref, disp, ap, item});
-      }
+      const lecturas = await leerInventarioItems(tx, items);
       const contadorRef = db.collection('contadores').doc('online');
       const contadorSnap = await tx.get(contadorRef);
       const siguiente = (contadorSnap.exists ? Number(contadorSnap.data().ultimo||0) : 0) + 1;
       const folio = 'V-' + String(siguiente).padStart(4,'0');
-      lecturas.forEach(({ref, disp, ap, item})=>{
-        tx.update(ref, estado==='entregado'
-          ? { disponible:disp-item.cantidad, actualizadoEn:FV.serverTimestamp() }
-          : { disponible:disp-item.cantidad, apartado:ap+item.cantidad, actualizadoEn:FV.serverTimestamp() });
-      });
+      reservarInventarioItems(tx, lecturas, estado==='entregado');
       tx.set(contadorRef, { ultimo:siguiente, actualizadoEn:FV.serverTimestamp() }, {merge:true});
       const pedido = { folio, negocio:'online', fechaDia:hoy, clienteTelefono:telefono, clienteNombre:nombre,
         origen:$('orderOrigin').value, entrega:$('orderDelivery').value, fechaEntrega:$('orderDate').value||null,
-        notas:$('orderNotes').value.trim()||null, items, subtotal, descuento, total, costoTotal, ganancia,
+        notas:$('orderNotes').value.trim()||null, tipoPrecio:$('orderTipoPrecio').value, items, subtotal, descuento, total, costoTotal, ganancia, metrosDTF, costoDTF:costoProd.dtf, otrosCostos, costoPrendas:costoProd.prendas,
         anticipo, saldo, metodoAnticipo,
         pagos: anticipo>0 ? [{fecha:hoy, monto:anticipo, metodo:metodoAnticipo, tipo: saldo<=0?'liquidacion':'anticipo'}] : [],
         estado, mensaje:MENSAJE_TICKET,
@@ -1706,7 +1960,7 @@ $('guardarPedidoBtn').addEventListener('click', async ()=>{
     $('pedidoGuardado').innerHTML =
       '<div class="row"><button class="btn primary grow" onclick="verTicketPedido()">Ver comprobante y enviar ticket</button></div><div id="pedidoTicketWrap" style="margin-top:12px"></div>';
     window._ultimoPedido = pedidoGuardado;
-    orderCarrito = []; $('orderDeposit').value='0'; $('orderDescMonto').value='0'; $('orderDescPct').value='0';
+    orderCarrito = []; $('orderDeposit').value='0'; $('orderDescMonto').value='0'; $('orderDescPct').value='0'; $('orderMetrosDTF').value='0'; $('orderOtrosCostos').value='0';
     cache.catalogoOnline = null; cache.inventario.online = null;
     cargarCatalogoOnline(true);
     mostrarTicket(pedidoGuardado, 'pedidoTicketWrap');
@@ -1715,6 +1969,316 @@ $('guardarPedidoBtn').addEventListener('click', async ()=>{
 });
 function verTicketPedido(){
   if(window._ultimoPedido) mostrarTicket(window._ultimoPedido, 'pedidoTicketWrap');
+}
+
+/* ============ Cotizaciones online (sin afectar inventario ni dinero) ============ */
+let cotCarrito = [];
+let cacheCotizaciones = null;
+let cotEditandoFolio = null;
+function renderCotProducts(){
+  const el = $('cotPosList'); if(!el) return;
+  const q = (($('cotSearch')||{}).value||'').trim().toLowerCase();
+  const items = (cache.catalogoOnline||[]).filter(x=>!q || textoBusquedaProducto(x).includes(q));
+  el.innerHTML = items.length ? items.map(x=>{
+      const idx = cache.catalogoOnline.indexOf(x);
+      if(esModelo(x)) return tarjetaModelo(x, idx, 'cot', 'agregarCotizacionModelo');
+      const disp = Number(x.disponible||0);
+      return '<div class="prodcard" role="button" tabindex="0" onclick="agregarCotizacionBase('+idx+')">'+
+        '<div class="pinfo"><div class="pname">'+esc(x.nombre)+'</div>'+
+        '<div class="pmeta">'+esc(variante(x))+(variante(x)?' · ':'')+'Prenda base · disponible: '+disp+' (cotizar no aparta)</div></div>'+
+        '<div class="pprice">'+money(x.precio)+'</div>'+
+        '<button class="addbtn" onclick="event.stopPropagation();agregarCotizacionBase('+idx+')">+ Agregar</button></div>';
+    }).join('')
+    : '<p class="empty">Sin prendas base: cotiza solo personalizados o da de alta prendas lisas en Inventario (online), aunque estén en cero.</p>';
+  renderCotCart();
+}
+function agregarCotizacionBase(idx){
+  const x = (cache.catalogoOnline||[])[idx]; if(!x) return;
+  agregarLineaBase(cotCarrito, x, x.color||'', x.talla||'');
+  renderCotCart();
+}
+function agregarCotizacionModelo(idx){
+  const x = (cache.catalogoOnline||[])[idx]; if(!x) return;
+  const color = ($('cotColor'+idx)||{}).value || (x.colores||[])[0] || '';
+  const talla = ($('cotTalla'+idx)||{}).value || (x.tallas||[])[0] || '';
+  agregarLineaBase(cotCarrito, x, color, talla);
+  renderCotCart();
+  toast(x.nombre+' '+color+' '+talla+' agregado. Ponle precio de venta en la cotización.');
+}
+function agregarPersonalizadoCotizacion(){
+  const desc = $('cotCustomDesc').value.trim();
+  const qty = Math.max(1, Number($('cotCustomQty').value||1));
+  const precio = Number($('cotCustomPrice').value||0);
+  if(!desc){ toast('Escribe la descripción del personalizado, ej. mantel del cliente, solo estampado.', true); return; }
+  if(precio<=0){ toast('Pon el precio unitario del personalizado.', true); return; }
+  cotCarrito.push({id:null, productoId:null, personalizado:true, nombre:desc, descripcion:desc, talla:'', color:'', precio, costo:0, cantidad:qty});
+  $('cotCustomDesc').value=''; $('cotCustomQty').value='1'; $('cotCustomPrice').value='';
+  renderCotCart();
+}
+function cambiarCantidadCot(i, delta){
+  const c = cotCarrito[i]; if(!c) return;
+  c.cantidad += delta;
+  if(c.cantidad<=0) cotCarrito.splice(i,1);
+  renderCotCart();
+}
+function precioCot(i, valor){ if(cotCarrito[i]) cotCarrito[i].precio = Math.max(0, Number(valor||0)); renderCotCart(); }
+function descripcionCot(i, valor){ if(cotCarrito[i] && valor.trim()) cotCarrito[i].nombre = valor.trim(); renderCotCart(); }
+function subtotalCot(){ return cotCarrito.reduce((s2,c)=>s2+c.cantidad*c.precio,0); }
+function descuentoCot(){ return descuentoDe(subtotalCot(), 'cotDescMonto', 'cotDescPct'); }
+function totalCot(){ return Math.max(0, subtotalCot() - descuentoCot()); }
+function renderCotCart(){
+  const el = $('cotCartList'); if(!el) return;
+  el.innerHTML = cotCarrito.length ? cotCarrito.map((c,i)=>
+    '<div class="cartrow"><div class="pinfo">'+(c.personalizado
+      ? '<input value="'+esc(c.nombre)+'" aria-label="Descripción del personalizado" style="min-height:44px;padding:8px;font-weight:700" onchange="descripcionCot('+i+',this.value)"><br><small style="color:var(--muted)">Personalizado · sin stock</small>'
+      : '<b>'+esc(c.nombre)+'</b><br><small style="color:var(--muted)">'+esc(variante(c))+' · prenda base</small>')+
+    '<div class="row" style="margin-top:6px"><span style="color:var(--muted);font-size:14px">P. unitario $</span>'+
+    '<input type="number" min="0" value="'+c.precio+'" style="width:110px;min-height:44px;padding:8px" onchange="precioCot('+i+',this.value)">'+
+    '<b>'+money(c.cantidad*c.precio)+'</b></div></div>'+
+    '<div class="qtyctrl"><button class="qtybtn" aria-label="Quitar uno" onclick="cambiarCantidadCot('+i+',-1)">−</button>'+
+    '<span class="qtynum">'+c.cantidad+'</span>'+
+    '<button class="qtybtn" aria-label="Agregar uno" onclick="cambiarCantidadCot('+i+',1)">+</button></div></div>').join('')
+    : '<p class="empty">Agrega prendas base o artículos personalizados</p>';
+  const sub = subtotalCot(), desc = descuentoCot();
+  $('cotDescHint').textContent = desc>0 ? 'Subtotal '+money(sub)+' · Descuento -'+money(desc) : '';
+  const cch = $('cotCostoHint'); if(cch) cch.textContent = textoCostoInterno(cotCarrito, Number(($('cotMetrosDTF')||{}).value||0), Number(($('cotOtrosCostos')||{}).value||0), totalCot());
+  $('cotTotal').textContent = money(totalCot());
+}
+function limpiarFormCotizacion(){
+  cotCarrito = []; cotEditandoFolio = null;
+  ['cotCliente','cotTelefono','cotVigencia','cotNotas','cotCustomDesc','cotCustomPrice'].forEach(id=>{ if($(id)) $(id).value=''; });
+  $('cotCustomQty').value='1'; $('cotDescMonto').value='0'; $('cotDescPct').value='0'; $('cotTipoPrecio').value='menudeo'; $('cotMetrosDTF').value='0'; $('cotOtrosCostos').value='0';
+  $('cotFormTitulo').textContent = 'Nueva cotización';
+  $('guardarCotizacionBtn').textContent = 'Guardar cotización';
+  $('cancelarEditarCotBtn').classList.add('hidden');
+  renderCotCart();
+}
+function cancelarEditarCotizacion(){ limpiarFormCotizacion(); toast('Edición cancelada.'); }
+async function guardarCotizacion(btn){
+  const nombre = $('cotCliente').value.trim();
+  const telefono = normTelefono($('cotTelefono').value);
+  const subtotal = subtotalCot(), descuento = descuentoCot(), total = totalCot();
+  if(!nombre){ toast('Falta el nombre del cliente.', true); return; }
+  if(telefono && telefono.length!==10){ toast('Si pones teléfono, debe ser de 10 dígitos. Puedes dejarlo vacío.', true); return; }
+  if(!cotCarrito.length){ toast('Agrega al menos una prenda base o un personalizado.', true); return; }
+  if(cotCarrito.some(c=>c.precio<=0)){ toast('Todas las líneas deben tener precio mayor a cero.', true); return; }
+  const hoy = hoyDia();
+  const items = cotCarrito.map(c=>({productoId:c.productoId||null, personalizado:!!c.personalizado,
+    nombre:c.nombre, descripcion:c.personalizado?c.nombre:null, talla:c.talla||'', color:c.color||'',
+    referencia:c.referencia||null, cantidad:c.cantidad, precio:c.precio, costo:Number(c.costo||0)}));
+  const base = { tipo:'cotizacion', negocio:'online', clienteNombre:nombre, clienteTelefono:telefono||null,
+    tipoPrecio:$('cotTipoPrecio').value, vigencia:$('cotVigencia').value||null,
+    notas:$('cotNotas').value.trim()||null, items, subtotal, descuento, total,
+    metrosDTF:Number($('cotMetrosDTF').value||0), otrosCostos:Number($('cotOtrosCostos').value||0),
+    costoDTF:costoProduccion(items, Number($('cotMetrosDTF').value||0), Number($('cotOtrosCostos').value||0)).dtf,
+    costoPrendas:costoProduccion(items, 0, 0).prendas,
+    costoTotal:costoProduccion(items, Number($('cotMetrosDTF').value||0), Number($('cotOtrosCostos').value||0)).total,
+    ganancia: costoProduccion(items, Number($('cotMetrosDTF').value||0), Number($('cotOtrosCostos').value||0)).total>0
+      ? Math.round((total-costoProduccion(items, Number($('cotMetrosDTF').value||0), Number($('cotOtrosCostos').value||0)).total)*100)/100 : 0,
+    anticipo:0, saldo:0, pagos:[], mensaje:MENSAJE_TICKET, actualizadoEn:FV.serverTimestamp() };
+  setCargando(btn, true, cotEditandoFolio?'Guardando cambios…':'Guardando cotización…');
+  try{
+    let guardada = null;
+    if(cotEditandoFolio){
+      const ref = db.collection('pedidos_online').doc(cotEditandoFolio);
+      await db.runTransaction(async tx=>{
+        const snap = await tx.get(ref);
+        if(!snap.exists) throw new Error('Esa cotización ya no existe.');
+        const actual = snap.data();
+        if(actual.tipo!=='cotizacion') throw new Error('Eso no es una cotización.');
+        if(['convertida','rechazada'].includes(actual.estado)) throw new Error('Una cotización '+actual.estado+' ya no se edita.');
+        tx.update(ref, base);
+        guardada = Object.assign({}, actual, base, {folio:cotEditandoFolio, creadoEn:actual.creadoEn||null});
+      });
+    } else {
+      await db.runTransaction(async tx=>{
+        const contadorRef = db.collection('contadores').doc('cotizacion_online');
+        const contadorSnap = await tx.get(contadorRef);
+        const siguiente = (contadorSnap.exists ? Number(contadorSnap.data().ultimo||0) : 0) + 1;
+        const folio = 'C-' + String(siguiente).padStart(4,'0');
+        tx.set(contadorRef, { ultimo:siguiente, actualizadoEn:FV.serverTimestamp() }, {merge:true});
+        const cot = Object.assign({}, base, { folio, fechaDia:hoy, estado:'pendiente',
+          creadoPor:usuario.uid, creadoPorNombre:usuario.nombre, creadoEn:FV.serverTimestamp() });
+        tx.set(db.collection('pedidos_online').doc(folio), cot);
+        guardada = Object.assign({}, cot, { creadoEn:null });
+      });
+    }
+    if(telefono.length===10){
+      // Reutiliza/crea el cliente sin tocar pedidos, saldo ni total comprado.
+      await db.collection('clientes_online').doc(telefono).set({
+        nombre, nombreLower:nombre.toLowerCase(), telefono, tipoCliente:base.tipoPrecio,
+        actualizadoEn:FV.serverTimestamp() }, {merge:true});
+    }
+    toast('Cotización '+guardada.folio+' guardada · '+money(total)+' · no afectó inventario ni ventas.');
+    $('cotGuardada').innerHTML = '<div class="row"><button class="btn primary grow" onclick="verCotizacionGuardada()">Ver cotización y enviar</button></div><div id="cotTicketWrap2" style="margin-top:12px"></div>';
+    window._ultimaCotizacion = guardada;
+    limpiarFormCotizacion();
+    cacheCotizaciones = null; cargarCotizaciones(true);
+    mostrarTicket(guardada, 'cotTicketWrap');
+  }catch(e){ toast(mensajeError(e), true); }
+  finally{ setCargando(btn, false); }
+}
+function verCotizacionGuardada(){ if(window._ultimaCotizacion) mostrarTicket(window._ultimaCotizacion, 'cotTicketWrap'); }
+async function cargarCotizaciones(forzar){
+  if(!puedeVer('online')){ $('cotList').innerHTML = '<p class="empty">Sin permiso para cotizaciones con tu rol.</p>'; return; }
+  if(cacheCotizaciones && !forzar){ renderCotizaciones(); return; }
+  $('cotList').innerHTML = '<p class="empty"><span class="spinner"></span>Cargando…</p>';
+  try{
+    const snap = await db.collection('pedidos_online').where('tipo','==','cotizacion').limit(50).get();
+    cacheCotizaciones = [];
+    snap.forEach(doc=>cacheCotizaciones.push(Object.assign({id:doc.id}, doc.data())));
+    cacheCotizaciones.sort((a,b)=>String(b.folio).localeCompare(String(a.folio)));
+    renderCotizaciones();
+  }catch(e){ $('cotList').innerHTML = '<p class="empty">'+esc(mensajeError(e))+'</p>'; }
+}
+function renderCotizaciones(){
+  const el = $('cotList'); if(!el) return;
+  const q = (($('cotBuscar')||{}).value||'').trim().toLowerCase();
+  const fEst = (($('cotFiltroEstado')||{}).value||'');
+  const lista = (cacheCotizaciones||[]).filter(c=>
+    (!fEst || c.estado===fEst) &&
+    (!q || (c.folio+' '+(c.clienteNombre||'')+' '+(c.clienteTelefono||'')).toLowerCase().includes(q)));
+  window._cotLista = lista;
+  el.innerHTML = lista.length ? lista.map((c,i)=>{
+    const lineas = (c.items||[]).map(x=>esc(x.nombre)+' x'+x.cantidad).join(' · ');
+    const editable = ['pendiente','aceptada'].includes(c.estado);
+    return '<div class="itemcard"><div class="ic-head"><div class="ic-title">'+esc(c.folio)+
+      ' <span class="tag">'+(c.tipoPrecio==='mayoreo'?'Mayoreo':'Menudeo')+'</span> '+tagEstado(c.estado)+'</div>'+
+      '<b style="font-size:17px;white-space:nowrap">'+money(c.total)+'</b></div>'+
+      '<div class="ic-sub">'+esc(c.clienteNombre||'')+(c.clienteTelefono?' · '+esc(c.clienteTelefono):' · sin teléfono')+' · '+esc(c.fechaDia||'')+
+      (c.vigencia?' · Vigencia '+esc(c.vigencia):'')+(c.pedidoFolio?' · Pedido '+esc(c.pedidoFolio):'')+'<br>'+lineas+'</div>'+
+      '<div class="ic-row"><button class="btn" onclick="verCotizacion('+i+')">Ver / enviar</button>'+
+      (editable?'<button class="btn primary" onclick="convertirCotizacion('+i+',this)">Convertir en pedido</button>':'')+
+      (editable?'<button class="btn" onclick="editarCotizacion('+i+')">Editar</button>':'')+
+      (c.estado==='pendiente'?'<button class="btn" onclick="cambiarEstadoCotizacion('+i+',\'aceptada\',this)">Marcar aceptada</button>':'')+
+      (editable?'<button class="btn danger" onclick="cambiarEstadoCotizacion('+i+',\'rechazada\',this)">Rechazada</button>':'')+
+      '</div></div>';
+  }).join('') : '<p class="empty">Sin cotizaciones con ese filtro. Crea la primera arriba.</p>';
+}
+function verCotizacion(i){
+  const c = (window._cotLista||[])[i]; if(c) mostrarTicket(c, 'cotTicketWrap');
+}
+function editarCotizacion(i){
+  const c = (window._cotLista||[])[i]; if(!c) return;
+  cotEditandoFolio = c.folio;
+  cotCarrito = (c.items||[]).map(x=>({id:x.productoId||null, productoId:x.productoId||null, personalizado:!!x.personalizado,
+    nombre:x.nombre, descripcion:x.descripcion||null, talla:x.talla||'', color:x.color||'', referencia:x.referencia||null,
+    precio:Number(x.precio||0), costo:Number(x.costo||0), cantidad:Number(x.cantidad||1)}));
+  $('cotCliente').value = c.clienteNombre||'';
+  $('cotTelefono').value = c.clienteTelefono||'';
+  $('cotTipoPrecio').value = c.tipoPrecio||'menudeo';
+  $('cotVigencia').value = c.vigencia||'';
+  $('cotNotas').value = c.notas||'';
+  $('cotDescMonto').value = Number(c.descuento||0);
+  $('cotMetrosDTF').value = Number(c.metrosDTF||0);
+  $('cotOtrosCostos').value = Number(c.otrosCostos||0);
+  $('cotDescPct').value = '0';
+  $('cotFormTitulo').textContent = 'Editar cotización '+c.folio;
+  $('guardarCotizacionBtn').textContent = 'Guardar cambios de '+c.folio;
+  $('cancelarEditarCotBtn').classList.remove('hidden');
+  renderCotCart();
+  window.scrollTo({top:0,behavior:'smooth'});
+  toast('Editando '+c.folio+': ajusta líneas o precios y guarda.');
+}
+async function cambiarEstadoCotizacion(i, nuevoEstado, btn){
+  const c = (window._cotLista||[])[i]; if(!c) return;
+  if(nuevoEstado==='rechazada' && !confirm('¿Marcar '+c.folio+' como rechazada? No afecta inventario ni dinero.')) return;
+  setCargando(btn, true, 'Guardando…');
+  try{
+    const ref = db.collection('pedidos_online').doc(c.folio);
+    await db.runTransaction(async tx=>{
+      const snap = await tx.get(ref);
+      if(!snap.exists) throw new Error('Esa cotización ya no existe.');
+      const actual = snap.data();
+      if(actual.tipo!=='cotizacion') throw new Error('Eso no es una cotización.');
+      if(actual.estado==='convertida') throw new Error('Ya fue convertida en pedido '+actual.pedidoFolio+'.');
+      tx.update(ref, { estado:nuevoEstado, actualizadoEn:FV.serverTimestamp() });
+    });
+    toast('Cotización '+c.folio+': '+ESTADOS[nuevoEstado]+'.');
+    cacheCotizaciones = null; cargarCotizaciones(true);
+  }catch(e){ toast(mensajeError(e), true); }
+  finally{ setCargando(btn, false); }
+}
+async function convertirCotizacion(i, btn){
+  const c = (window._cotLista||[])[i]; if(!c) return;
+  let telefono = normTelefono(c.clienteTelefono||'');
+  if(telefono.length!==10){
+    const telTxt = prompt('Teléfono / WhatsApp del cliente para el pedido (10 dígitos):');
+    if(telTxt===null) return;
+    telefono = normTelefono(telTxt);
+    if(telefono.length!==10){ toast('El teléfono debe ser de 10 dígitos para crear el pedido.', true); return; }
+  }
+  const anticipoTxt = prompt('Anticipo para convertir '+c.folio+' en pedido (total '+money(c.total)+'). Puede ser 0:', '0');
+  if(anticipoTxt===null) return;
+  const anticipo = Number(anticipoTxt);
+  if(!(anticipo>=0) || anticipo>Number(c.total||0)){ toast('El anticipo debe estar entre $0 y el total '+money(c.total)+'.', true); return; }
+  let metodo = 'efectivo';
+  if(anticipo>0){
+    const metodoTxt = prompt('Método de pago del anticipo: efectivo, tarjeta o transferencia', 'efectivo');
+    if(metodoTxt===null) return;
+    metodo = metodoTxt.trim().toLowerCase();
+    if(!['efectivo','tarjeta','transferencia'].includes(metodo)){ toast('Método no válido: efectivo, tarjeta o transferencia.', true); return; }
+  }
+  const fechaTxt = prompt('Fecha de entrega (AAAA-MM-DD), o déjala vacía:', '');
+  if(fechaTxt===null) return;
+  const fechaEntrega = fechaTxt.trim() || null;
+  if(fechaEntrega && !/^\d{4}-\d{2}-\d{2}$/.test(fechaEntrega)){ toast('Fecha no válida: usa AAAA-MM-DD, ej. 2026-12-28.', true); return; }
+  const hoy = hoyDia();
+  setCargando(btn, true, 'Convirtiendo…');
+  try{
+    let pedidoGuardado = null;
+    await db.runTransaction(async tx=>{
+      const cotRef = db.collection('pedidos_online').doc(c.folio);
+      const cotSnap = await tx.get(cotRef);
+      if(!cotSnap.exists) throw new Error('Esa cotización ya no existe.');
+      const cot = cotSnap.data();
+      if(cot.tipo!=='cotizacion') throw new Error('Eso no es una cotización.');
+      if(cot.estado==='convertida') throw new Error('Ya fue convertida en pedido '+(cot.pedidoFolio||'')+': no se convierte dos veces.');
+      if(cot.estado==='rechazada') throw new Error('Esa cotización está rechazada.');
+      const items = (cot.items||[]).map(x=>({productoId:x.productoId||null, personalizado:!!x.personalizado,
+        nombre:x.nombre, descripcion:x.descripcion||(x.personalizado?x.nombre:null), talla:x.talla||'', color:x.color||'',
+        referencia:x.referencia||null, cantidad:Number(x.cantidad||1), precio:Number(x.precio||0), costo:Number(x.costo||0)}));
+      const lecturas = await leerInventarioItems(tx, items);
+      const contadorRef = db.collection('contadores').doc('online');
+      const contadorSnap = await tx.get(contadorRef);
+      const siguiente = (contadorSnap.exists ? Number(contadorSnap.data().ultimo||0) : 0) + 1;
+      const folio = 'V-' + String(siguiente).padStart(4,'0');
+      reservarInventarioItems(tx, lecturas, false);
+      tx.set(contadorRef, { ultimo:siguiente, actualizadoEn:FV.serverTimestamp() }, {merge:true});
+      const total = Number(cot.total||0), saldo = total - anticipo;
+      const metrosDTF = Number(cot.metrosDTF||0), otrosCostos = Number(cot.otrosCostos||0);
+      const costoProd = costoProduccion(items, metrosDTF, otrosCostos);
+      const costoTotal = costoProd.total;
+      const ganancia = costoTotal>0 ? Math.round((total-costoTotal)*100)/100 : 0;
+      const pedido = { folio, negocio:'online', fechaDia:hoy, clienteTelefono:telefono, clienteNombre:cot.clienteNombre,
+        origen:'Cotización '+c.folio, entrega:'Recoger', fechaEntrega, notas:cot.notas||null,
+        tipoPrecio:cot.tipoPrecio||'menudeo', cotizacionFolio:c.folio,
+        items, subtotal:Number(cot.subtotal!=null?cot.subtotal:total), descuento:Number(cot.descuento||0),
+        total, costoTotal, ganancia, metrosDTF, costoDTF:costoProd.dtf, otrosCostos, costoPrendas:costoProd.prendas, anticipo, saldo, metodoAnticipo:metodo,
+        pagos: anticipo>0 ? [{fecha:hoy, monto:anticipo, metodo, tipo: saldo<=0?'liquidacion':'anticipo'}] : [],
+        estado:'nuevo', mensaje:MENSAJE_TICKET,
+        creadoPor:usuario.uid, creadoPorNombre:usuario.nombre, creadoEn:FV.serverTimestamp() };
+      tx.set(db.collection('pedidos_online').doc(folio), pedido);
+      tx.update(cotRef, { estado:'convertida', pedidoFolio:folio, clienteTelefono:telefono,
+        fechaConversion:hoy, actualizadoEn:FV.serverTimestamp() });
+      tx.set(db.collection('clientes_online').doc(telefono), {
+        nombre:cot.clienteNombre, nombreLower:String(cot.clienteNombre||'').toLowerCase(), telefono,
+        tipoCliente:cot.tipoPrecio||'menudeo', pedidos:FV.increment(1), totalComprado:FV.increment(total),
+        saldo:FV.increment(saldo), ultimaCompra:hoy, actualizadoEn:FV.serverTimestamp()
+      }, {merge:true});
+      const resumen = { negocio:'online', fechaDia:hoy, ventas:FV.increment(total), transacciones:FV.increment(1),
+        anticipos:FV.increment(anticipo), saldosCobrados:FV.increment(0), ganancia:FV.increment(ganancia),
+        actualizadoEn:FV.serverTimestamp() };
+      if(anticipo>0) resumen[metodo] = FV.increment(anticipo);
+      tx.set(db.collection('resumenes').doc('online_'+hoy), resumen, {merge:true});
+      pedidoGuardado = Object.assign({}, pedido, { creadoEn:null });
+    });
+    toast('Cotización '+c.folio+' convertida en pedido '+pedidoGuardado.folio+' · anticipo '+money(anticipo)+' · saldo '+money(pedidoGuardado.saldo)+'.');
+    cacheCotizaciones = null; cache.catalogoOnline = null; cache.inventario.online = null; dashMesCache = null;
+    cargarCotizaciones(true);
+    mostrarTicket(pedidoGuardado, 'cotTicketWrap');
+  }catch(e){ toast(mensajeError(e), true); }
+  finally{ setCargando(btn, false); }
 }
 
 /* ============ Clientes (tienda física y online) ============ */
@@ -1845,7 +2409,7 @@ async function historialCliente(i){
     const col = cliNegocio==='online' ? 'pedidos_online' : 'ventas_fisico';
     const snap = await db.collection(col).where('clienteTelefono','==',telefono).limit(30).get();
     const rows = [];
-    snap.forEach(doc=>{ const d=doc.data();
+    snap.forEach(doc=>{ const d=doc.data(); if(d.tipo==='cotizacion') return;
       const tipo = d.tipo==='apartado' ? 'Apartado' : cliNegocio==='online' ? 'Pedido' : 'Venta';
       rows.push({d, html:'<div class="listrow"><div class="row"><div class="grow" style="min-width:0"><b>'+esc(d.folio)+'</b> · '+tipo+' · '+esc(d.fechaDia||'')+'</div>'+tagEstado(d.estado)+'</div>'+
         '<div style="color:var(--muted);font-size:14px;margin-top:4px">Total: <b style="color:var(--text)">'+money(d.total)+'</b>'+
@@ -1886,6 +2450,7 @@ function setInvNegocio(negocio){
   document.querySelectorAll('.invneg').forEach(x=>x.classList.toggle('active', x.dataset.inv===negocio));
   $('altaNegocioNombre').textContent = NEGOCIO_NOMBRE[negocio];
   $('ajusteNegocioNombre').textContent = NEGOCIO_NOMBRE[negocio];
+  const hintInv = $('invOnlineHint'); if(hintInv) hintInv.classList.toggle('hidden', negocio!=='online');
 }
 function setInvAccion(accion){
   invAccion = accion;
@@ -1913,18 +2478,26 @@ let productoEditando = null;
 function renderInventario(tipo){
   const todos = cache.inventario[tipo] || [];
   const q = (($('invSearch')||{}).value||'').trim().toLowerCase();
-  const items = todos.filter(p=>!q || (p.nombre+' '+variante(p)+' '+(p.categoria||'')).toLowerCase().includes(q));
+  const items = todos.filter(p=>!q || textoBusquedaProducto(p).includes(q));
   window._invLista = items;
   $('invList').innerHTML = items.length ? items.map((p,i)=>{
-      const bajo = Number(p.disponible||0) <= Number(p.stockMinimo==null?3:p.stockMinimo);
+      const bajo = Number(p.stockMinimo==null?3:p.stockMinimo)>0 && Number(p.disponible||0) <= Number(p.stockMinimo==null?3:p.stockMinimo);
       const inactivo = p.activo===false;
       return '<div class="listrow"><div class="row"><div class="grow" style="min-width:0"><b>'+esc(p.nombre)+'</b>'+
         (variante(p)?'<br><small style="color:var(--muted)">'+esc(variante(p))+'</small>':'')+'</div>'+
         (inactivo?'<span class="tag red">Inactivo</span>':bajo?'<span class="tag red">Stock bajo</span>':'<span class="tag green">OK</span>')+'</div>'+
-        '<div style="margin-top:6px;color:var(--muted);font-size:14px">Disponible: <b style="color:var(--text)">'+(p.disponible||0)+'</b>'+
-        (tipo==='online'?' · Apartado: <b style="color:var(--text)">'+(p.apartado||0)+'</b>':'')+
-        ' · Precio: <b style="color:var(--text)">'+money(p.precio)+'</b>'+
-        (Number(p.costo||0)>0?' · Costo: <b style="color:var(--text)">'+money(p.costo)+'</b>':'')+'</div>'+
+        (esModelo(p)
+          ? '<div style="margin-top:6px;color:var(--muted);font-size:14px">'+esc([p.categoria,p.corte,p.referencia].filter(Boolean).join(' · '))+
+            '<br>'+(p.colores||[]).length+' colores · '+(p.tallas||[]).length+' tallas · stock base total: <b style="color:var(--text)">'+(p.disponible||0)+'</b> · apartado: <b style="color:var(--text)">'+(p.apartado||0)+'</b>'+
+            '<br>Colores: '+esc((p.colores||[]).join(', '))+'<br>Tallas/costo: '+esc((p.tallas||[]).map(t=>t+' '+money(costoVariante(p,t))).join(' · '))+'</div>'+
+            '<div class="row" style="margin-top:8px"><select id="invVarColor'+i+'" aria-label="Color" onchange="actualizarTallasInventario('+i+')" style="flex:1 1 120px;width:auto;min-height:48px">'+opcionesHtml(p.colores)+'</select>'+
+            '<select id="invVarTalla'+i+'" aria-label="Talla" style="flex:1 1 90px;width:auto;min-height:48px">'+opcionesHtml(tallasDeColor(p,(p.colores||[])[0]))+'</select>'+
+            '<input id="invVarStock'+i+'" type="number" min="0" placeholder="Stock" style="flex:1 1 90px;width:auto;min-height:48px"></div>'+
+            '<div class="row" style="margin-top:8px"><button class="btn small" onclick="fijarStockVariante('+i+',this)">Fijar stock de esa variante</button></div>'
+          : '<div style="margin-top:6px;color:var(--muted);font-size:14px">Disponible: <b style="color:var(--text)">'+(p.disponible||0)+'</b>'+
+            (tipo==='online'?' · Apartado: <b style="color:var(--text)">'+(p.apartado||0)+'</b>':'')+
+            ' · Precio: <b style="color:var(--text)">'+money(p.precio)+'</b>'+
+            (Number(p.costo||0)>0?' · Costo: <b style="color:var(--text)">'+money(p.costo)+'</b>':'')+'</div>')+
         '<div class="row" style="margin-top:8px"><button class="btn small" onclick="editarProducto('+i+')">Editar</button>'+
         '<button class="btn small '+(inactivo?'primary':'danger')+'" onclick="toggleProductoActivo('+i+',this)">'+(inactivo?'Reactivar':'Desactivar')+'</button></div></div>';
     }).join('')
@@ -1934,6 +2507,35 @@ function renderInventario(tipo){
   $('movProducto').innerHTML = todos.length
     ? todos.map((p,i)=>'<option value="'+i+'">'+esc(p.nombre)+' '+esc(variante(p))+' · disp. '+(p.disponible||0)+'</option>').join('')
     : '<option value="">Sin productos en '+NEGOCIO_NOMBRE[tipo]+'</option>';
+}
+async function fijarStockVariante(i, btn){
+  const p = (window._invLista||[])[i]; if(!p) return;
+  const color = ($('invVarColor'+i)||{}).value || '';
+  const talla = ($('invVarTalla'+i)||{}).value || '';
+  const stock = Number(($('invVarStock'+i)||{}).value);
+  if(!color || !talla){ toast('Elige color y talla.', true); return; }
+  if(!($('invVarStock'+i).value!=='' && stock>=0)){ toast('Escribe el stock de esa variante (puede ser 0).', true); return; }
+  setCargando(btn, true, 'Guardando…');
+  try{
+    const ref = db.collection(INV_COL[invActual]).doc(p.id);
+    await db.runTransaction(async tx=>{
+      const snap = await tx.get(ref);
+      if(!snap.exists) throw new Error('Ese modelo ya no existe.');
+      const d = snap.data();
+      const variantes = Object.assign({}, d.variantes||{});
+      const key = claveVariante(color,talla);
+      const ap = Number((variantes[key]||{}).apartado||0);
+      if(stock===0 && ap===0) delete variantes[key];
+      else variantes[key] = { disponible:stock, apartado:ap };
+      const disponible = Object.values(variantes).reduce((s2,v)=>s2+Number(v.disponible||0),0);
+      const apartado = Object.values(variantes).reduce((s2,v)=>s2+Number(v.apartado||0),0);
+      tx.update(ref, { variantes, disponible, apartado, actualizadoEn:FV.serverTimestamp() });
+    });
+    toast('Stock base '+p.nombre+' '+color+' '+talla+': '+stock);
+    cache.inventario[invActual] = null; cache.catalogoOnline = null;
+    cargarInventario(invActual, true);
+  }catch(e){ toast(mensajeError(e), true); }
+  finally{ setCargando(btn, false); }
 }
 function editarProducto(i){
   const p = (window._invLista||[])[i]; if(!p) return;
@@ -2055,6 +2657,135 @@ $('movBtn').addEventListener('click', async ()=>{
 });
 
 
+/* ============ Gastos online y costo de producción ============ */
+const COSTO_DTF_METRO = 190;
+function costoProduccion(items, metrosDTF, otrosCostos){
+  const prendas = (items||[]).reduce((s2,i)=>s2+Number(i.cantidad||0)*Number(i.costo||0),0);
+  const dtf = Math.round(Number(metrosDTF||0)*COSTO_DTF_METRO*100)/100;
+  const otros = Number(otrosCostos||0);
+  return { prendas, dtf, otros, total: Math.round((prendas+dtf+otros)*100)/100 };
+}
+function textoCostoInterno(items, metrosDTF, otrosCostos, totalVenta){
+  const c = costoProduccion(items, metrosDTF, otrosCostos);
+  if(c.total<=0) return 'Sin costo capturado: agrega metros DTF u otros costos para ver ganancia estimada.';
+  return 'Interno: prendas '+money(c.prendas)+' + DTF '+money(c.dtf)+' + otros '+money(c.otros)+
+    ' = costo '+money(c.total)+' · ganancia est. '+money(totalVenta-c.total);
+}
+let cacheGastos = null;
+function poblarAniosGasto(){
+  const sel = $('gastoAnio'); if(!sel || sel.options.length) return;
+  const actual = new Date().getFullYear();
+  for(let a=actual; a>=actual-4; a--){
+    const o=document.createElement('option'); o.value=a; o.textContent=a; sel.appendChild(o);
+  }
+  if(!$('gastoFecha').value) $('gastoFecha').value = hoyDia();
+}
+async function guardarGasto(btn){
+  const concepto = $('gastoConcepto').value.trim();
+  const monto = Number($('gastoMonto').value||0);
+  const fechaDia = $('gastoFecha').value || hoyDia();
+  if(!concepto){ toast('Escribe el concepto del gasto.', true); return; }
+  if(!(monto>0)){ toast('El monto debe ser mayor a cero.', true); return; }
+  const gasto = { tipo:'gasto', negocio:'online', fechaDia, concepto,
+    categoria:$('gastoCategoria').value, monto,
+    proveedor:$('gastoProveedor').value.trim()||null, metodo:$('gastoMetodo').value,
+    metrosDTF:Number($('gastoMetros').value||0)||null, piezas:Number($('gastoPiezas').value||0)||null,
+    notas:$('gastoNotas').value.trim()||null,
+    creadoPor:usuario.uid, creadoPorNombre:usuario.nombre, creadoEn:FV.serverTimestamp() };
+  setCargando(btn, true, 'Guardando gasto…');
+  try{
+    const batch = db.batch();
+    batch.set(db.collection('cortes_online').doc(), gasto);
+    const mes = fechaDia.slice(0,7);
+    const resumenMes = { tipo:'resumen_gastos', mes, total:FV.increment(monto), actualizadoEn:FV.serverTimestamp() };
+    resumenMes['cat_'+gasto.categoria] = FV.increment(monto);
+    if(gasto.metrosDTF) resumenMes.metrosDTF = FV.increment(gasto.metrosDTF);
+    batch.set(db.collection('contadores').doc('gastos_'+mes), resumenMes, {merge:true});
+    await batch.commit();
+    toast('Gasto guardado: '+concepto+' · '+money(monto));
+    ['gastoConcepto','gastoMonto','gastoProveedor','gastoMetros','gastoPiezas','gastoNotas'].forEach(id=>$(id).value='');
+    cacheGastos = null; cargarGastos(true);
+  }catch(e){ toast(mensajeError(e), true); }
+  finally{ setCargando(btn, false); }
+}
+async function cargarGastos(forzar){
+  if(!puedeVer('online')){ $('gastoList').innerHTML='<p class="empty">Sin permiso para gastos con tu rol.</p>'; return; }
+  poblarAniosGasto();
+  if(cacheGastos && !forzar){ renderGastos(); return; }
+  $('gastoList').innerHTML = '<p class="empty"><span class="spinner"></span>Cargando…</p>';
+  try{
+    const snap = await db.collection('cortes_online').where('tipo','==','gasto').limit(500).get();
+    cacheGastos = [];
+    snap.forEach(doc=>cacheGastos.push(Object.assign({id:doc.id}, doc.data())));
+    cacheGastos.sort((a,b)=>String(b.fechaDia).localeCompare(String(a.fechaDia)));
+    renderGastos();
+  }catch(e){ $('gastoList').innerHTML = '<p class="empty">'+esc(mensajeError(e))+'</p>'; }
+}
+async function renderGastos(){
+  const anio = String(($('gastoAnio')||{}).value || new Date().getFullYear());
+  const gastos = (cacheGastos||[]).filter(g=>String(g.fechaDia||'').startsWith(anio));
+  window._gastosLista = gastos;
+  const total = gastos.reduce((s2,g)=>s2+Number(g.monto||0),0);
+  const porCat = {}, porMes = {};
+  let metros = 0, gastoDTF = 0, piezas = 0;
+  gastos.forEach(g=>{
+    porCat[g.categoria||'Otro'] = (porCat[g.categoria||'Otro']||0)+Number(g.monto||0);
+    const mes = String(g.fechaDia||'').slice(0,7);
+    porMes[mes] = (porMes[mes]||0)+Number(g.monto||0);
+    metros += Number(g.metrosDTF||0); piezas += Number(g.piezas||0);
+    if(g.categoria==='DTF') gastoDTF += Number(g.monto||0);
+  });
+  let ventasAnio = 0, gananciaAnio = 0, pedidosAnio = 0;
+  try{
+    const snap = await db.collection('pedidos_online').where('fechaDia','>=',anio+'-01-01').limit(500).get();
+    snap.forEach(doc=>{ const d=doc.data();
+      if(d.tipo==='cotizacion' || d.estado==='cancelado') return;
+      if(!String(d.fechaDia||'').startsWith(anio)) return;
+      ventasAnio += Number(d.total||0); gananciaAnio += Number(d.ganancia||0); pedidosAnio++;
+    });
+  }catch(e){ /* análisis de gastos sigue sin ventas */ }
+  const meses = Object.keys(porMes).sort().map(m=>m.slice(5)+': <b>'+money(porMes[m])+'</b>').join(' · ') || 'Sin gastos este año';
+  const cats = Object.entries(porCat).sort((a,b)=>b[1]-a[1]).map(([c,v])=>esc(c)+': <b>'+money(v)+'</b>').join('<br>') || '—';
+  $('gastoAnalisis').innerHTML =
+    '<div class="big" style="font-size:30px;font-weight:800">'+money(total)+'</div>'+
+    '<div class="note">Comprado/gastado en '+anio+' · '+gastos.length+' gastos</div>'+
+    '<div style="margin-top:12px;line-height:1.9"><b>Por categoría</b><br>'+cats+'</div>'+
+    '<div style="margin-top:10px;line-height:1.9"><b>Por mes</b><br>'+meses+'</div>'+
+    '<div style="margin-top:10px;line-height:1.9"><b>DTF:</b> '+metros+' m · gasto '+money(gastoDTF)+' (referencia $190/m)'+
+    (piezas?' · <b>Piezas compradas:</b> '+piezas:'')+'</div>'+
+    '<div style="margin-top:10px;line-height:1.9"><b>Ventas online '+anio+':</b> '+money(ventasAnio)+' ('+pedidosAnio+' pedidos)'+
+    '<br><b>Ganancia estimada por pedidos:</b> '+money(gananciaAnio)+
+    '<br><b>Ventas menos gastos del año:</b> '+money(ventasAnio-total)+'</div>';
+  $('gastoList').innerHTML = gastos.length ? gastos.map((g,i)=>
+    '<div class="itemcard"><div class="ic-head"><div class="ic-title">'+esc(g.concepto)+
+    ' <span class="tag">'+esc(g.categoria||'Otro')+'</span></div><b style="white-space:nowrap">'+money(g.monto)+'</b></div>'+
+    '<div class="ic-sub">'+esc(g.fechaDia||'')+(g.proveedor?' · '+esc(g.proveedor):'')+' · '+esc(g.metodo||'')+
+    (g.metrosDTF?' · '+g.metrosDTF+' m DTF':'')+(g.piezas?' · '+g.piezas+' piezas':'')+
+    (g.notas?'<br>'+esc(g.notas):'')+'</div>'+
+    '<div class="ic-row"><button class="btn danger" onclick="eliminarGasto('+i+',this)">Eliminar</button></div></div>').join('')
+    : '<p class="empty">Sin gastos registrados en '+anio+'. Registra el primero o mándame el ticket y te lo registro.</p>';
+}
+async function eliminarGasto(i, btn){
+  const g = (window._gastosLista||[])[i]; if(!g) return;
+  if(!confirm('¿Eliminar el gasto "'+g.concepto+'" de '+money(g.monto)+'?')) return;
+  setCargando(btn, true, 'Eliminando…');
+  try{
+    const batch = db.batch();
+    batch.delete(db.collection('cortes_online').doc(g.id));
+    const mes = String(g.fechaDia||'').slice(0,7);
+    if(mes){
+      const resumenMes = { total:FV.increment(-Number(g.monto||0)), actualizadoEn:FV.serverTimestamp() };
+      resumenMes['cat_'+(g.categoria||'Otro')] = FV.increment(-Number(g.monto||0));
+      if(g.metrosDTF) resumenMes.metrosDTF = FV.increment(-Number(g.metrosDTF||0));
+      batch.set(db.collection('contadores').doc('gastos_'+mes), resumenMes, {merge:true});
+    }
+    await batch.commit();
+    toast('Gasto eliminado.');
+    cacheGastos = null; cargarGastos(true);
+  }catch(e){ toast(mensajeError(e), true); }
+  finally{ setCargando(btn, false); }
+}
+
 /* ============ Historial ============ */
 window._histDocs = {};
 window._histLista = [];
@@ -2088,13 +2819,13 @@ async function cargarHistorialRango(desde, hasta){
       ? '<button class="btn" style="margin-top:10px" onclick="histLimite+=50;cargarHistorialRango($(\'histDate\').value,$(\'histDateTo\').value)">Ver más resultados</button>' : '';
   }catch(e){ $('histList').innerHTML = '<p class="empty">'+esc(mensajeError(e))+'</p>'; }
 }
-function tipoDoc(d){ return d.tipo==='apartado' ? 'apartado' : d.negocio==='online' ? 'pedido' : 'venta'; }
+function tipoDoc(d){ return d.tipo==='cotizacion' ? 'cotizacion' : d.tipo==='apartado' ? 'apartado' : d.negocio==='online' ? 'pedido' : 'venta'; }
 function renderHistorial(docs, nota){
   window._histDocs = {};
   const fNeg = ($('histNegocio')||{}).value || '';
   const fTipo = ($('histTipo')||{}).value || '';
   const fEst = ($('histEstado')||{}).value || '';
-  docs = docs.filter(d=>(!fNeg || d.negocio===fNeg) && (!fTipo || tipoDoc(d)===fTipo) && (!fEst || d.estado===fEst));
+  docs = docs.filter(d=>d.tipo!=='cotizacion' && (!fNeg || d.negocio===fNeg) && (!fTipo || tipoDoc(d)===fTipo) && (!fEst || d.estado===fEst));
   docs.sort((a,b)=>String(b.fechaDia||'').localeCompare(String(a.fechaDia||'')) || String(b.folio).localeCompare(String(a.folio)));
   window._histLista = docs;
   $('histList').dataset.cargado = '1';
@@ -2111,8 +2842,9 @@ function renderHistorial(docs, nota){
         ' <span class="tag">'+(d.tipo==='apartado'?'Apartado':d.negocio==='online'?'Pedido online':'Venta física')+'</span></div>'+
         '<b style="font-size:17px;white-space:nowrap">'+money(d.total)+'</b></div>'+
         '<div class="ic-sub">'+esc(d.clienteNombre||'Mostrador')+' · '+esc(d.fechaDia||'')+
-        ((d.negocio==='online'||d.tipo==='apartado')?' · Saldo: <b style="color:var(--text)">'+money(d.saldo)+'</b>':'')+
-        (Number(d.descuento||0)>0?' · Descuento -'+money(d.descuento):'')+'</div>'+pagos+
+        ((d.negocio==='online'||d.tipo==='apartado')?' · Saldo: <b style="color:var(--text)">'+money(d.saldo)+'</b>':'')+(d.tipoPrecio?' · '+(d.tipoPrecio==='mayoreo'?'Mayoreo':'Menudeo'):'')+
+        (Number(d.descuento||0)>0?' · Descuento -'+money(d.descuento):'')+
+        (d.negocio==='online' && (Number(d.costoTotal||0)>0||Number(d.metrosDTF||0)>0) ? '<br><span style="color:var(--muted)">Interno: costo producción '+money(d.costoTotal)+(Number(d.metrosDTF||0)>0?' · DTF '+d.metrosDTF+' m':'')+' · ganancia est. <b style="color:var(--text)">'+money(d.ganancia)+'</b></span>' : '')+'</div>'+pagos+
         '<div class="ic-row">'+estado+
         '<button class="btn" onclick="verTicketHistorial(\''+esc(d.folio)+'\')">Ver ticket</button>'+
         (d.negocio==='online' && Number(d.saldo||0)>0 && d.estado!=='cancelado' ? '<button class="btn" onclick="registrarAbono(\''+esc(d.folio)+'\',this)">Abono</button>' : '')+
@@ -2181,16 +2913,13 @@ async function cambiarEstadoPedido(folio, nuevoEstado, sel){
       const snap = await tx.get(ref);
       if(!snap.exists) throw new Error('Ese pedido ya no existe.');
       const p = snap.data(), anterior = p.estado;
+      if(p.tipo==='cotizacion') throw new Error('Eso es una cotización: conviértela en pedido desde Cotizaciones.');
       if(anterior===nuevoEstado) return;
       if(anterior==='cancelado') throw new Error('Un pedido cancelado no se reactiva: crea un pedido nuevo.');
       const activo = e=>!['entregado','cancelado'].includes(e);
       // Todas las lecturas primero (regla de transacciones de Firestore).
-      const lecturasInv = [];
-      for(const item of (p.items||[])){
-        const invRef = db.collection('inventario_online').doc(item.productoId);
-        const invSnap = await tx.get(invRef);
-        if(invSnap.exists) lecturasInv.push({item, invRef, disp:Number(invSnap.data().disponible||0), ap:Number(invSnap.data().apartado||0)});
-      }
+      const itemsPedido = (p.items||[]).map(x=>Object.assign({},x));
+      const lecturasInv = await leerInventarioItems(tx, itemsPedido);
       // Resúmenes a reversar si se cancela: día de creación y días de cada pago.
       const pagos = (p.pagos&&p.pagos.length) ? p.pagos
         : (Number(p.anticipo||0)>0 ? [{fecha:p.fechaDia, monto:Number(p.anticipo||0), metodo:p.metodoAnticipo||'efectivo', tipo:'anticipo'}] : []);
@@ -2204,18 +2933,17 @@ async function cambiarEstadoPedido(folio, nuevoEstado, sel){
         const rRef = db.collection('resumenes').doc('online_'+dia);
         lecturasRes[dia] = { ref:rRef, snap:await tx.get(rRef) };
       }
-      for(const {item, invRef, disp, ap} of lecturasInv){
-        if(activo(anterior) && nuevoEstado==='cancelado')
-          tx.update(invRef, { disponible:disp+item.cantidad, apartado:Math.max(0,ap-item.cantidad), actualizadoEn:FV.serverTimestamp() });
-        else if(anterior==='entregado' && nuevoEstado==='cancelado')
-          tx.update(invRef, { disponible:disp+item.cantidad, actualizadoEn:FV.serverTimestamp() });
-        else if(activo(anterior) && nuevoEstado==='entregado')
-          tx.update(invRef, { apartado:Math.max(0,ap-item.cantidad), actualizadoEn:FV.serverTimestamp() });
-        else if(anterior==='entregado' && activo(nuevoEstado)){
-          if(disp < item.cantidad) throw new Error('Sin stock para regresar el pedido a activo: '+item.nombre);
-          tx.update(invRef, { disponible:disp-item.cantidad, apartado:ap+item.cantidad, actualizadoEn:FV.serverTimestamp() });
+      escribirInventarioItems(tx, lecturasInv, (item, dispVar)=>{
+        const reservado = item.stockReservado!=null ? Number(item.stockReservado||0) : Number(item.cantidad||0);
+        if(activo(anterior) && nuevoEstado==='cancelado') return { dDisp:reservado, dAp:-reservado };
+        if(anterior==='entregado' && nuevoEstado==='cancelado') return { dDisp:reservado, dAp:0 };
+        if(activo(anterior) && nuevoEstado==='entregado') return { dDisp:0, dAp:-reservado };
+        if(anterior==='entregado' && activo(nuevoEstado)){
+          const nuevoReservado = Math.max(0, Math.min(dispVar, Number(item.cantidad||0)));
+          return { dDisp:-nuevoReservado, dAp:nuevoReservado, reservado:nuevoReservado };
         }
-      }
+        return { dDisp:0, dAp:0 };
+      });
       if(nuevoEstado==='cancelado'){
         if(p.clienteTelefono){
           tx.set(db.collection('clientes_online').doc(p.clienteTelefono),
@@ -2242,7 +2970,7 @@ async function cambiarEstadoPedido(folio, nuevoEstado, sel){
           tx.set(lecturasRes[dia].ref, upd, {merge:true});
         });
       }
-      tx.update(ref, { estado:nuevoEstado, actualizadoEn:FV.serverTimestamp(),
+      tx.update(ref, { estado:nuevoEstado, items:itemsPedido, actualizadoEn:FV.serverTimestamp(),
         ...(nuevoEstado==='cancelado' ? { fechaCancelacion:hoyDia() } : {}) });
     });
     toast('Pedido '+folio+': '+ESTADOS[nuevoEstado]+(nuevoEstado==='cancelado'?' · inventario, cliente y dinero reversados.':''));
@@ -2269,6 +2997,7 @@ async function registrarAbono(folio, btn){
       const snap = await tx.get(ref);
       if(!snap.exists) throw new Error('Ese pedido ya no existe.');
       const p = snap.data();
+      if(p.tipo==='cotizacion') throw new Error('Eso es una cotización: primero conviértela en pedido.');
       if(p.estado==='cancelado') throw new Error('Ese pedido está cancelado.');
       if(monto > Number(p.saldo||0)) throw new Error('El abono es mayor al saldo ('+money(p.saldo)+').');
       const saldo = Number(p.saldo||0) - monto;
@@ -2641,10 +3370,10 @@ async function cargarCortes(forzar){
         '<div style="height:10px"></div><button class="btn primary" onclick="abrirConteoCorte(\''+negocio+'\')">Hacer corte '+(negocio==='fisico'?'físico':'online')+'</button></div>');
     }
     $('corteCards').innerHTML = cards.join('');
-    const consultas = negocios.map(n=>db.collection(n==='fisico'?'cortes_fisico':'cortes_online').orderBy('creadoEn','desc').limit(10).get());
+    const consultas = negocios.map(n=>db.collection(n==='fisico'?'cortes_fisico':'cortes_online').orderBy('creadoEn','desc').limit(40).get());
     const snaps = await Promise.all(consultas);
     const cortes = [];
-    snaps.forEach(snap=>snap.forEach(doc=>cortes.push(Object.assign({id:doc.id}, doc.data()))));
+    snaps.forEach(snap=>snap.forEach(doc=>{ const d=doc.data(); if(d.tipo!=='gasto') cortes.push(Object.assign({id:doc.id}, d)); }));
     cortes.sort((a,b)=>((b.creadoEn&&b.creadoEn.seconds)||0)-((a.creadoEn&&a.creadoEn.seconds)||0));
     window._cortesLista = cortes.slice(0,20);
     $('corteList').innerHTML = cortes.length ? window._cortesLista.map((c,i)=>
