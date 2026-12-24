@@ -249,6 +249,8 @@
   .pedido-totalbox .total{margin:0;color:#fff}
   .pedido-totalbox .hint{color:#e8eaed;margin:4px 0 0;text-align:right}
   #histProcesoFiltro{margin-top:12px}
+  .alertbtn{width:100%;background:#fff;border:none;border-bottom:1px solid var(--line);cursor:pointer;text-align:left;color:var(--text);font:inherit}
+  .alertbtn:active{background:var(--accent-soft)}
   @media(max-width:430px){.cliente-opciones-grandes{grid-template-columns:1fr}}
 </style>
 </head>
@@ -1379,15 +1381,23 @@ async function cargarDashboard(forzar){
     if(puedeVer('online')){
       const ped = await db.collection('pedidos_online').where('estado','in',['en_proceso','nuevo','en_diseno','produccion','listo']).limit(30).get();
       cards.push(['Pedidos por entregar', String(ped.size)+(ped.size>=30?'+':''), 'En curso']);
-      const rows = [];
-      ped.forEach(doc=>{ const pp=doc.data();
-        const vencido = pp.fechaEntrega && pp.fechaEntrega < hoy;
-        if(vencido) alertas.push('<div class="alertrow"><span class="tag red">Entrega vencida</span><span><b>'+esc(pp.folio)+'</b> · '+esc(pp.clienteNombre)+' · era '+esc(pp.fechaEntrega)+' · saldo '+money(pp.saldo)+'</span></div>');
-        rows.push('<div class="listrow"><div class="row"><div class="grow" style="min-width:0"><b>'+esc(pp.folio)+'</b> · '+esc(pp.clienteNombre)+'</div>'+tagEstado(pp.estado)+'</div>'+
+      const pedidosCurso = [];
+      ped.forEach(doc=>pedidosCurso.push(doc.data()));
+      pedidosCurso.sort((a,b)=>String(a.fechaEntrega||'9999-12-31').localeCompare(String(b.fechaEntrega||'9999-12-31')) || String(a.folio).localeCompare(String(b.folio)));
+      const manana = hoyDia(new Date(Date.now()+86400000));
+      if(pedidosCurso.length)
+        alertas.push('<button type="button" class="alertrow alertbtn" onclick="irPedidosEnProceso()"><span class="tag amber">En proceso</span><span>Tienes <b>'+pedidosCurso.length+(ped.size>=30?'+':'')+' pedido'+(pedidosCurso.length===1?'':'s')+' en proceso</b> por entregar. Toca para verlos.</span></button>');
+      pedidosCurso.forEach(pp=>{
+        if(!pp.fechaEntrega || pp.fechaEntrega > manana) return;
+        const vencido = pp.fechaEntrega < hoy;
+        const cuando = vencido ? 'el '+pp.fechaEntrega+' (vencido)' : pp.fechaEntrega===hoy ? 'hoy '+pp.fechaEntrega : 'mañana '+pp.fechaEntrega;
+        alertas.push('<button type="button" class="alertrow alertbtn" onclick="irPedidosEnProceso()"><span class="tag '+(vencido?'red':'amber')+'">'+(vencido?'Entrega vencida':pp.fechaEntrega===hoy?'Entrega hoy':'Entrega mañana')+'</span><span>Tienes el pedido <b>'+esc(pp.folio)+'</b> de <b>'+esc(pp.clienteNombre||'Cliente')+'</b> para entregar '+esc(cuando)+' · saldo '+money(pp.saldo)+'</span></button>');
+      });
+      const rows = pedidosCurso.map(pp=>
+        '<div class="listrow"><div class="row"><div class="grow" style="min-width:0"><b>'+esc(pp.folio)+'</b> · '+esc(pp.clienteNombre)+'</div>'+tagEstado(pp.estado)+'</div>'+
           '<div style="color:var(--muted);font-size:14px;margin-top:4px">Entrega: '+esc(pp.fechaEntrega||'—')+' · Saldo: <b style="color:var(--text)">'+money(pp.saldo)+'</b></div>'+
           (Number(pp.saldo||0)>0 && pp.clienteTelefono ? '<button class="btn small whatsapp" style="margin-top:8px" onclick="recordatorioWhatsApp(\''+esc(pp.clienteTelefono)+'\',\''+esc(pp.clienteNombre||'').replace(/'/g,"\\'")+'\',\'tu pedido\', '+Number(pp.saldo||0)+', \''+esc(pp.folio)+'\')">Recordar saldo por WhatsApp</button>' : '')+
           '</div>');
-      });
       $('dashPedidos').innerHTML = rows.length ? rows.join('') : '<p class="empty">Sin pedidos en curso</p>';
       const sal = await db.collection('clientes_online').where('saldo','>',0).limit(30).get();
       let saldoTotal = 0; sal.forEach(doc=>{ saldoTotal += Number(doc.data().saldo||0); });
@@ -3080,6 +3090,11 @@ let histLimite = 50;
 let ticketsNegocio = 'fisico';
 let ticketsTab = 'tickets';
 let histProcesoFiltro = 'todos';
+function irPedidosEnProceso(){
+  histProcesoFiltro = 'en_proceso';
+  go('historial');
+  setTicketsNegocio('online','tickets');
+}
 function setHistProcesoFiltro(f){
   histProcesoFiltro = f;
   document.querySelectorAll('#histProcesoFiltro button').forEach(x=>x.classList.toggle('active', x.dataset.proceso===f));
@@ -3130,6 +3145,7 @@ function pintarTickets(){
   $('histTodayBtn').classList.toggle('hidden', ticketsTab!=='tickets');
   $('histExportBtn').classList.toggle('hidden', ticketsTab!=='tickets');
   $('histProcesoFiltro').classList.toggle('hidden', !(ticketsTab==='tickets' && ticketsNegocio==='online'));
+  document.querySelectorAll('#histProcesoFiltro button').forEach(x=>x.classList.toggle('active', x.dataset.proceso===histProcesoFiltro));
   $('histSearch').placeholder = ticketsTab==='cotizaciones' ? 'Buscar folio C-0001, nombre o teléfono…'
     : ticketsTab==='apartados' ? 'Buscar folio A-0001, nombre o teléfono…'
     : 'Buscar folio, nombre o teléfono…';
